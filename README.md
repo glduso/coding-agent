@@ -95,6 +95,11 @@ node ../../node_modules/vitest/dist/cli.js --run test/task-plan.test.ts test/sui
 
 真实模型评测需要费用。算法评测另需 GCC／Clang C++17；SWE-bench 需要 Docker Linux 引擎及独立的官方 Harness Python 环境。运行说明见 [评测文档](packages/evals/README.md) 与 [SWE-bench 数据说明](packages/evals/fixtures/swebench-verified/README.md)。
 
+## 贡献者
+
+- [glduso](https://github.com/glduso)：项目目标与方案决策、开发组织、评测与验收。
+- **OpenAI Codex（AI 开发助手）**：协助代码实现、问题排查、回归测试、评测执行和文档整理。
+
 ## 来源与许可证
 
 本项目基于 Pi 改造，保留上游的 monorepo 与相关软件包。Pi 原有使用说明见 [coding-agent 文档](packages/coding-agent/README.md)，上游项目见 [earendil-works/pi](https://github.com/earendil-works/pi)。任务机制参考 DeepSeek Harness 的设计思路，并适配 Pi 的现有机制。
