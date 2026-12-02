@@ -249,11 +249,12 @@ export async function exportSessionToHtml(
 	if (!sessionFile) {
 		throw new Error("Cannot export in-memory session to HTML");
 	}
-	if (!existsSync(sessionFile)) {
+	const entries = sm.getEntries();
+	if (!existsSync(sessionFile) && !entries.some((entry) => entry.type === "message")) {
 		throw new Error("Nothing to export yet - start a conversation first");
 	}
-
-	const entries = sm.getEntries();
+	// Export is a durability boundary: accepted messages may still be buffered by the journal.
+	sm.flush();
 
 	// Pre-render custom tools if a tool renderer is provided
 	let renderedTools: Record<string, RenderedToolHtml> | undefined;

@@ -74,7 +74,7 @@ describe("defaultTools setting", () => {
 		const session = await createSession(["read", "powershell", "edit", "write"]);
 
 		expect(session.getActiveToolNames()).toEqual(["read", "powershell", "edit", "write"]);
-		expect(session.systemPrompt).toContain("- powershell: Execute PowerShell commands");
+		expect(session.systemPrompt).toContain("- powershell: 执行 PowerShell 命令");
 		expect(session.systemPrompt).not.toContain("- bash:");
 		session.dispose();
 	});

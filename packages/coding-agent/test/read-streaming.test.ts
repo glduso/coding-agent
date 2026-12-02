@@ -61,22 +61,22 @@ function referenceRead(
 	let details: { truncation: TruncationResult } | undefined;
 	if (truncation.firstLineExceedsLimit) {
 		const firstLineSize = formatSize(Buffer.byteLength(allLines[startLine], "utf-8"));
-		outputText = `[Line ${startLineDisplay} is ${firstLineSize}, exceeds ${formatSize(DEFAULT_MAX_BYTES)} limit. Use bash: sed -n '${startLineDisplay}p' ${path} | head -c ${DEFAULT_MAX_BYTES}]`;
+		outputText = `[第 ${startLineDisplay} 行为 ${firstLineSize}，超过 ${formatSize(DEFAULT_MAX_BYTES)} 限制。可使用 bash：sed -n '${startLineDisplay}p' ${path} | head -c ${DEFAULT_MAX_BYTES}]`;
 		details = { truncation };
 	} else if (truncation.truncated) {
 		const endLineDisplay = startLineDisplay + truncation.outputLines - 1;
 		const nextOffset = endLineDisplay + 1;
 		outputText = truncation.content;
 		if (truncation.truncatedBy === "lines") {
-			outputText += `\n\n[Showing lines ${startLineDisplay}-${endLineDisplay} of ${totalFileLines}. Use offset=${nextOffset} to continue.]`;
+			outputText += `\n\n[显示第 ${startLineDisplay}-${endLineDisplay} 行，共 ${totalFileLines} 行。使用 offset=${nextOffset} 继续读取。]`;
 		} else {
-			outputText += `\n\n[Showing lines ${startLineDisplay}-${endLineDisplay} of ${totalFileLines} (${formatSize(DEFAULT_MAX_BYTES)} limit). Use offset=${nextOffset} to continue.]`;
+			outputText += `\n\n[显示第 ${startLineDisplay}-${endLineDisplay} 行，共 ${totalFileLines} 行（${formatSize(DEFAULT_MAX_BYTES)} 限制）。使用 offset=${nextOffset} 继续读取。]`;
 		}
 		details = { truncation };
 	} else if (userLimitedLines !== undefined && startLine + userLimitedLines < allLines.length) {
 		const remaining = allLines.length - (startLine + userLimitedLines);
 		const nextOffset = startLine + userLimitedLines + 1;
-		outputText = `${truncation.content}\n\n[${remaining} more lines in file. Use offset=${nextOffset} to continue.]`;
+		outputText = `${truncation.content}\n\n[文件还有 ${remaining} 行。使用 offset=${nextOffset} 继续读取。]`;
 	} else {
 		outputText = truncation.content;
 	}
@@ -245,7 +245,7 @@ describe("read tool streaming", () => {
 		const result = await tool.execute("call", { path, limit: 1 }, undefined, undefined, undefined as never);
 		expect(result.content[0]).toEqual({
 			type: "text",
-			text: "head\n\n[1 more lines in file. Use offset=2 to continue.]",
+			text: "head\n\n[文件还有 1 行。使用 offset=2 继续读取。]",
 		});
 	});
 
@@ -317,7 +317,7 @@ describe("read tool streaming", () => {
 			{ encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"] },
 		);
 		expect(output).toBe(
-			`[Line 1 is 200.0MB, exceeds 50.0KB limit. Use bash: sed -n '1p' big.log | head -c ${DEFAULT_MAX_BYTES}]`,
+			`[第 1 行为 200.0MB，超过 50.0KB 限制。可使用 bash：sed -n '1p' big.log | head -c ${DEFAULT_MAX_BYTES}]`,
 		);
 	});
 

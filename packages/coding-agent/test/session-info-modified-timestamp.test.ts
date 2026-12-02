@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { SessionHeader } from "../src/core/session-manager.ts";
 import { SessionManager } from "../src/core/session-manager.ts";
 import { initTheme } from "../src/modes/interactive/theme/theme.ts";
@@ -37,6 +37,7 @@ function createSessionFile(path: string): void {
 		stopReason: "stop",
 		timestamp: Date.now(),
 	});
+	mgr.close();
 }
 
 describe("SessionInfo.modified", () => {
@@ -55,6 +56,7 @@ describe("SessionInfo.modified", () => {
 		await new Promise((r) => setTimeout(r, 10));
 
 		const mgr = SessionManager.open(filePath);
+		onTestFinished(() => mgr.close());
 		const msgTime = Date.now();
 		mgr.appendMessage({
 			role: "assistant",
@@ -74,6 +76,7 @@ describe("SessionInfo.modified", () => {
 			timestamp: msgTime,
 		});
 
+		mgr.flush();
 		const sessions = await SessionManager.list("/tmp", dirname(filePath));
 		const s = sessions.find((x) => x.path === filePath);
 		expect(s).toBeDefined();

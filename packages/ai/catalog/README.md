@@ -52,4 +52,9 @@ If a catalog change needs new code, either keep the catalog working with old cod
 
 ## Checking changes
 
+CI uses the reviewed revision in `nix/model-catalog.json`: `node scripts/update-model-catalog-pin.mjs --hydrate`
+verifies its SHA-256 and hydrates the existing generated types, then `npm run build:offline` builds without refreshing
+upstream catalogs. This keeps the model fixtures and types stable for a given commit. To deliberately update catalog
+inputs, use the generation and pin-update commands and review their changes together.
+
 `npm run diff:model-catalog -- [provider ...]` from the repository root generates the catalog at `HEAD` and in the worktree and prints the JSON differences.

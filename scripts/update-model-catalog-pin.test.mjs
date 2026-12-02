@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, mock, test } from "node:test";
-import { updateModelCatalogPin } from "./update-model-catalog-pin.mjs";
+import { hydratePinnedModelCatalog, updateModelCatalogPin } from "./update-model-catalog-pin.mjs";
 
 const model = {
 	type: "chat",
@@ -102,6 +102,28 @@ test("pins the newest typed catalog after verifying its immutable URL", async ()
 	]);
 	assert.equal(readPin(), pinFile(liveRevision));
 });
+
+test("hydrates only the pinned revision and leaves the pin unchanged", async () => {
+	const requests = mockPiDev();
+	assert.equal(await hydratePinnedModelCatalog(root), currentRevision);
+	assert.deepEqual(requests, [`https://pi.dev/api/models/revisions/${currentRevision}?${typed}`]);
+	assert.equal(readPin(), pinFile(currentRevision));
+	const data = JSON.parse(readFileSync(join(root, "packages/ai/src/providers/data/test-provider.json"), "utf8"));
+	assert.deepEqual(Object.keys(data[model.api]), [`chat:${model.id}`]);
+});
+
+for (const failure of ["revision-http", "revision-hash"]) {
+	test(`rejects pinned hydration on ${failure} without replacing existing data`, async () => {
+		mockPiDev();
+		await hydratePinnedModelCatalog(root);
+		const path = join(root, "packages/ai/src/providers/data/test-provider.json");
+		const before = readFileSync(path, "utf8");
+		mockPiDev({ failure });
+		await assert.rejects(hydratePinnedModelCatalog(root));
+		assert.equal(readFileSync(path, "utf8"), before);
+		assert.equal(readPin(), pinFile(currentRevision));
+	});
+}
 
 test("keeps a pin that still hydrates the checkout and has the live model groups", async () => {
 	const requests = mockPiDev();

@@ -374,7 +374,7 @@ describe("createAgentSession with virtual models", () => {
 			[virtual, large],
 			[large, virtual],
 		]) {
-			const sessionManager = SessionManager.inMemory(tempDir);
+			const sessionManager = SessionManager.create(tempDir, join(tempDir, "sessions"));
 			const session = await open(sessionManager, before);
 			await session.prompt("one");
 			const firstAnswer = sessionManager.getLeafId()!;
@@ -385,7 +385,7 @@ describe("createAgentSession with virtual models", () => {
 			await session.prompt("three");
 			session.dispose();
 
-			const resumed = await open(sessionManager);
+			const resumed = await open(SessionManager.open(sessionManager.getSessionFile()!));
 			onTestFinished(() => resumed.dispose());
 			expect(resumed.model).toMatchObject({ provider: after.provider, id: after.id });
 		}

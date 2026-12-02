@@ -2000,8 +2000,13 @@ export class SessionManager {
 		migrateToCurrentVersion(fork.fileEntries);
 		fork._buildIndex();
 		newHeader.fork = { sessionId: sourceHeader.id, leafId: fork.leafId, inheritedLeafId: fork.leafId };
-		fork.flush();
-		return fork;
+		try {
+			fork.flush();
+		} finally {
+			fork.close();
+		}
+		// Hand off a fresh snapshot, with the header's ID and no writer lease held by the factory.
+		return SessionManager.open(newSessionFile, dir, resolvedTargetCwd);
 	}
 
 	/**

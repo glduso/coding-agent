@@ -40,7 +40,7 @@ describe("user bash output truncation (#10164)", () => {
 		expect(result.truncated).toBe(true);
 		expect(
 			bashExecutionToText({ role: "bashExecution", command: "cat build.log", timestamp: 0, ...result }),
-		).toContain(`[Output truncated. Full output: ${result.fullOutputPath}]`);
+		).toContain(`[输出已截断。完整输出： ${result.fullOutputPath}]`);
 	});
 
 	it("does not mark short output as truncated", async () => {

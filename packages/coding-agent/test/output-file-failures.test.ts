@@ -263,9 +263,7 @@ describe("user bash executor", () => {
 
 		// What the model reads and what the user sees both say the output is cut, and why.
 		const message: BashExecutionMessage = { role: "bashExecution", command: "seq 3000", timestamp: 0, ...result };
-		expect(bashExecutionToText(message)).toMatch(
-			new RegExp(`\\[Output truncated\\. Could not save the full output: .*${code}.*\\]$`),
-		);
+		expect(bashExecutionToText(message)).toMatch(new RegExp(`\\[输出已截断。无法保存完整输出： .*${code}.*\\]$`));
 		const component = new BashExecutionComponent("seq 3000", tuiStub);
 		component.appendOutput(result.output);
 		// As interactive mode passes it.
@@ -278,7 +276,7 @@ describe("user bash executor", () => {
 		);
 		// The line wraps at the terminal width.
 		expect(stripAnsi(component.render(120).join(" ")).replace(/\s+/g, " ")).toMatch(
-			new RegExp(`Output truncated\\. Could not save the full output: .*${code}`),
+			new RegExp(`输出已截断。无法保存完整输出： .*${code}`),
 		);
 	});
 
@@ -334,6 +332,6 @@ describe("truncated user bash output without a file", () => {
 				truncated: true,
 				timestamp: 0,
 			}),
-		).toMatch(/\[Output truncated\]$/);
+		).toMatch(/\[输出已截断\]$/);
 	});
 });

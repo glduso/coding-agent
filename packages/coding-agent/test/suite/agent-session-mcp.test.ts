@@ -682,10 +682,10 @@ return { docs, sameForAliases: aliases.every((alias) => JSON.stringify(alias) ==
 		const search = harness.session.agent.state.tools.find((tool) => tool.name === "mcp__docs__search");
 		const fail = harness.session.agent.state.tools.find((tool) => tool.name === "mcp__docs__fail");
 		expect(search?.description).toContain(
-			"Codemode: `tools.mcp__docs__search(args)` resolves to `{ content, structuredContent?: { hits }, isError? }`.",
+			"Codemode: `tools.mcp__docs__search(args)` 返回 `{ content, structuredContent?: { hits }, isError? }`.",
 		);
 		expect(fail?.description).toContain(
-			"Codemode: `tools.mcp__docs__fail(args)` resolves to `{ content, structuredContent?, isError? }`.",
+			"Codemode: `tools.mcp__docs__fail(args)` 返回 `{ content, structuredContent?, isError? }`.",
 		);
 	});
 
@@ -991,9 +991,7 @@ return [...new Set(await Promise.all(names.map(async (name) => (await describeNa
 		expect(toolSearch?.description).toBe(TOOL_SEARCH_DESCRIPTION);
 
 		const search = toolResult(harness, "tool_search");
-		expect(getMessageText(search)).toBe(
-			`Loaded 1 tool. They are available from your next call:\n- ${searchName}: Search the docs.`,
-		);
+		expect(getMessageText(search)).toBe(`已加载 1 个工具，将从下一次调用起可用：\n- ${searchName}: Search the docs.`);
 		// Only the loaded tool is added; earlier declarations are not repeated.
 		const loadMessages = harness.session.messages.filter(
 			(message): message is SystemMessage =>
@@ -1023,7 +1021,7 @@ return [...new Set(await Promise.all(names.map(async (name) => (await describeNa
 			fauxAssistantMessage("done"),
 		]);
 		await harness.session.prompt("go");
-		expect(getMessageText(toolResult(harness, "tool_search"))).toBe("No matching tools found.");
+		expect(getMessageText(toolResult(harness, "tool_search"))).toBe("未找到匹配工具。");
 	});
 });
 

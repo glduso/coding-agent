@@ -29,8 +29,11 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
+      - name: Hydrate pinned model data
+        run: node scripts/update-model-catalog-pin.mjs --hydrate
+
       - name: Build
-        run: npm run build
+        run: npm run build:offline
 
       # Previews are published for main, release tags and PRs from branches of this repo only (see preview-packages.yml).
       - name: Pack preview packages
@@ -54,11 +57,19 @@ jobs:
 
       # The checkout has no tags; the released changelog sections are compared with the newest release tag.
       - name: Fetch the newest release tag
+        id: release-tag
         run: |
-          tag=$(git ls-remote --tags --sort=-v:refname origin 'v*.*.*' | grep -v '\^{}' | head -1 | sed 's#.*refs/tags/##')
-          git fetch --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+          tags=$(git ls-remote --tags --refs --sort=-v:refname origin 'v*.*.*')
+          tag=$(printf '%s\n' "$tags" | sed -n '1s#.*refs/tags/##p')
+          if [ -n "$tag" ]; then
+            git fetch --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No release tag exists yet; there are no released changelog sections to compare."
+          fi
 
       - name: Check released changelog sections
+        if: steps.release-tag.outputs.found == 'true'
         run: npm run check:released-changelogs
 
   # Tests are split across parallel jobs so the slowest suites do not run back to back.
@@ -94,8 +105,11 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
+      - name: Hydrate pinned model data
+        run: node scripts/update-model-catalog-pin.mjs --hydrate
+
       - name: Build
-        run: npm run build
+        run: npm run build:offline
 
       - name: Build the pi-env daemon
         if: matrix.name == 'other'

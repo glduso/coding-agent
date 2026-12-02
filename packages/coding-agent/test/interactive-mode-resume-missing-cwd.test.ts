@@ -129,7 +129,8 @@ describe("InteractiveMode /resume with a missing session cwd", () => {
 
 		expect(result).toEqual({ cancelled: true });
 		expect(existsSync(switchSession.mock.calls[1][0])).toBe(false);
-		expect(readdirSync(currentSessionDir)).toEqual([]);
+		// POSIX lease sidecars stay in place to keep all writers locking the same inode.
+		expect(readdirSync(currentSessionDir).filter((name) => !name.endsWith(".lock"))).toEqual([]);
 	});
 
 	it("creates no fork when the user cancels", async () => {
