@@ -1,0 +1,178 @@
+diff --git a/seaborn/_core/plot.py b/seaborn/_core/plot.py
+index 4f0290a..efe4da9 100644
+--- a/seaborn/_core/plot.py
++++ b/seaborn/_core/plot.py
+@@ -1475,7 +1475,7 @@ class Plotter:
+ 
+                 axes_df = self._filter_subplot_data(df, view)
+ 
+-                with pd.option_context("mode.use_inf_as_null", True):
++                with pd.option_context("mode.use_inf_as_na", True):
+                     if keep_na:
+                         # The simpler thing to do would be x.dropna().reindex(x.index).
+                         # But that doesn't work with the way that the subset iteration
+@@ -1644,6 +1644,29 @@ class Plotter:
+                         hi = cast(float, hi) + 0.5
+                     ax.set(**{f"{axis}lim": (lo, hi)})
+ 
++                # Categorical axis conventions
++                scale = self._scales.get(axis_key)
++                if getattr(scale, "_semantic_scale", False):
++
++                    # Extend the axis a half-unit beyond the first/last tick,
++                    # unless the user has explicitly set limits for this axis
++                    axis_obj = getattr(ax, f"{axis}axis")
++                    if axis_key not in p._limits:
++                        fill = scale._axis_fill
++                        n = len(axis_obj.get_majorticklocs())
++                        lo, hi = -fill, (n - 1) + fill
++                        if axis == "y":
++                            lo, hi = hi, lo
++                        ax.set(**{f"{axis}lim": (lo, hi)})
++
++                    # No grid lines on a categorical axis
++                    if not scale._axis_grid:
++                        # Do not use ax.grid(False, axis=...) here, as that
++                        # rebuilds the ticker and can change the other axis.
++                        axis_obj.set_tick_params(which="both", gridOn=False)
++                        for gridline in axis_obj.get_gridlines():
++                            gridline.set_visible(False)
++
+         engine_default = None if p._target is not None else "tight"
+         layout_engine = p._layout_spec.get("engine", engine_default)
+         set_layout_engine(self._figure, layout_engine)
+diff --git a/seaborn/_core/scales.py b/seaborn/_core/scales.py
+index bbd71ec..1ec621f 100644
+--- a/seaborn/_core/scales.py
++++ b/seaborn/_core/scales.py
+@@ -146,6 +146,13 @@ class Nominal(Scale):
+ 
+     _priority: ClassVar[int] = 3
+ 
++    # Axis drawing conventions for categorical data; these are read by the
++    # Plotter when the scale is assigned to a coordinate variable
++    _semantic_scale: ClassVar[bool] = True
++    _axis_fill: ClassVar[float] = .5
++    _axis_grid: ClassVar[bool] = False
++    _axis_invert: ClassVar[bool] = True
++
+     def _setup(
+         self, data: Series, prop: Property, axis: Axis | None = None,
+     ) -> Scale:
+diff --git a/seaborn/_oldcore.py b/seaborn/_oldcore.py
+index 192af38..9f521a4 100644
+--- a/seaborn/_oldcore.py
++++ b/seaborn/_oldcore.py
+@@ -1116,7 +1116,7 @@ class VectorPlotter:
+                 parts = []
+                 grouped = self.plot_data[var].groupby(self.converters[var], sort=False)
+                 for converter, orig in grouped:
+-                    with pd.option_context('mode.use_inf_as_null', True):
++                    with pd.option_context('mode.use_inf_as_na', True):
+                         orig = orig.dropna()
+                         if var in self.var_levels:
+                             # TODO this should happen in some centralized location
+diff --git a/seaborn/categorical.py b/seaborn/categorical.py
+index 3394c9c..cbdc6fb 100644
+--- a/seaborn/categorical.py
++++ b/seaborn/categorical.py
+@@ -1790,7 +1790,7 @@ class _LVPlotter(_CategoricalPlotter):
+         vals = np.asarray(vals)
+         # Remove infinite values while handling a 'object' dtype
+         # that can come from pd.Float64Dtype() input
+-        with pd.option_context('mode.use_inf_as_null', True):
++        with pd.option_context('mode.use_inf_as_na', True):
+             vals = vals[~pd.isnull(vals)]
+         n = len(vals)
+         p = self.outlier_prop
+diff --git a/tests/_core/test_plot.py b/tests/_core/test_plot.py
+index 03a6491..799c508 100644
+--- a/tests/_core/test_plot.py
++++ b/tests/_core/test_plot.py
+@@ -365,6 +365,86 @@ class TestScaling:
+         ax = p._figure.axes[0]
+         assert ax.yaxis.convert_units("3") == 2
+ 
++    def test_nominal_axis_fill(self):
++
++        p = Plot(x=["b", "c", "a"], y=[1, 2, 3]).add(MockMark()).plot()
++        ax = p._figure.axes[0]
++        assert ax.get_xlim() == (-.5, 2.5)
++
++    def test_nominal_axis_fill_with_explicit_scale(self):
++
++        p = Plot(x=[1, 2, 3], y=[1, 2, 3]).scale(x=Nominal()).add(MockMark()).plot()
++        ax = p._figure.axes[0]
++        assert ax.get_xlim() == (-.5, 2.5)
++
++    def test_nominal_axis_fill_scales_with_n_categories(self):
++
++        p = Plot(x=list("abcd"), y=[1, 2, 3, 4]).add(MockMark()).plot()
++        ax = p._figure.axes[0]
++        assert ax.get_xlim() == (-.5, 3.5)
++
++    def test_nominal_axis_does_not_add_artists(self):
++
++        p = Plot(x=["b", "c", "a"], y=[1, 2, 3]).add(MockMark()).plot()
++        ax = p._figure.axes[0]
++        # The categorical padding should not be implemented with a hidden artist
++        assert not ax.lines
++        assert not ax.patches
++        assert not ax.collections
++
++    def test_nominal_axis_no_grid(self):
++
++        with mpl.rc_context({"axes.grid": True}):
++            p = Plot(x=["b", "c", "a"], y=[1, 2, 3]).add(MockMark()).plot()
++            ax = p._figure.axes[0]
++            assert not any(line.get_visible() for line in ax.get_xgridlines())
++            assert all(line.get_visible() for line in ax.get_ygridlines())
++
++    def test_nominal_y_axis_no_grid(self):
++
++        with mpl.rc_context({"axes.grid": True}):
++            p = Plot(x=[1, 2, 3], y=["b", "c", "a"]).add(MockMark()).plot()
++            ax = p._figure.axes[0]
++            assert not any(line.get_visible() for line in ax.get_ygridlines())
++            assert all(line.get_visible() for line in ax.get_xgridlines())
++
++    def test_nominal_axis_limits_take_precedence(self):
++
++        p = (
++            Plot(x=["a", "b", "c", "d"], y=[1, 2, 3, 4])
++            .limit(x=("b", "c"))
++            .add(MockMark())
++            .plot()
++        )
++        ax = p._figure.axes[0]
++        assert ax.get_xlim() == (0.5, 2.5)
++
++    def test_nominal_y_axis_inverted(self):
++
++        p = Plot(x=[1, 2, 3], y=["b", "c", "a"]).add(MockMark()).plot()
++        ax = p._figure.axes[0]
++        assert ax.yaxis_inverted()
++        assert ax.get_ylim() == (2.5, -.5)
++
++    def test_nominal_y_axis_inverted_with_explicit_scale(self):
++
++        p = Plot(x=[1, 2, 3], y=[1, 2, 3]).scale(y=Nominal()).add(MockMark()).plot()
++        ax = p._figure.axes[0]
++        assert ax.yaxis_inverted()
++
++    def test_nominal_x_axis_not_inverted(self):
++
++        p = Plot(x=["b", "c", "a"], y=[1, 2, 3]).add(MockMark()).plot()
++        ax = p._figure.axes[0]
++        assert not ax.xaxis_inverted()
++
++    def test_continuous_axis_unaffected_by_categorical_conventions(self):
++
++        p = Plot(x=[1., 2., 3.], y=[1., 2., 3.]).add(MockMark()).plot()
++        ax = p._figure.axes[0]
++        assert ax.get_xlim() != (-.5, 2.5)
++        assert not ax.xaxis_inverted()
++
+     @pytest.mark.xfail(reason="Temporal auto-conversion not implemented")
+     def test_categorical_as_datetime(self):
+ 

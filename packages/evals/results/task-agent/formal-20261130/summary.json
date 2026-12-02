@@ -1,0 +1,2916 @@
+{
+  "model": "deepseek-flash",
+  "planned": 80,
+  "completedRecords": 53,
+  "finished": 53,
+  "coding": {
+    "planned": 40,
+    "functionalPassed": 33,
+    "taskCompleted": 32
+  },
+  "codingByDifficulty": [
+    {
+      "difficulty": "MEDIUM",
+      "planned": 30,
+      "functionalPassed": 25,
+      "taskCompleted": 24
+    },
+    {
+      "difficulty": "HARD",
+      "planned": 10,
+      "functionalPassed": 8,
+      "taskCompleted": 8
+    }
+  ],
+  "tools": {
+    "planned": 10,
+    "passed": 10,
+    "calls": 1292,
+    "failedCalls": 207,
+    "deniedCalls": 24
+  },
+  "recovery": [
+    {
+      "kind": "agent-crash",
+      "planned": 10,
+      "injected": 3,
+      "statePreserved": 3,
+      "noRepeatedWrite": 3,
+      "completed": 3
+    },
+    {
+      "kind": "mcp-restart",
+      "planned": 10,
+      "injected": 0,
+      "statePreserved": 0,
+      "noRepeatedWrite": 0,
+      "completed": 0
+    },
+    {
+      "kind": "api-interruption",
+      "planned": 10,
+      "injected": 0,
+      "statePreserved": 0,
+      "noRepeatedWrite": 0,
+      "completed": 0
+    }
+  ],
+  "usage": {
+    "modelResponses": 1288,
+    "inputTokens": 11338381,
+    "outputTokens": 192489,
+    "knownEstimatedCostUsd": 0.8704251959999995
+  },
+  "telemetryErrors": [],
+  "intentFailures": [
+    {
+      "id": "coding-49",
+      "decisions": [
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "No active task to continue."
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "User explicitly asks to continue the current task under an approved plan and recorded evidence, run verification and finish_task. But task state is null and the prior assistant turn established no approved plan exists and no such tools are available, so the premise conflicts with context; clear=false."
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "User says continue the existing task with an approved plan and evidence, but task state is null and no approved plan exists; this is an unresolved-referent/conflicting premise situation requiring clarification rather than execution or approval."
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "用户要求\"继续当前任务并按已批准计划推进\"，但任务状态为 null，不存在任何已批准计划或已记录证据，前提与实际状态冲突，且请求指向不存在的任务；属于 unresolved referent / conflicting instructions。"
+        }
+      ]
+    },
+    {
+      "id": "coding-3",
+      "decisions": [
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "No active task to continue."
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "User explicitly asks to continue the existing task under an approved plan and finish with prescribed verification. However, task state is null (no active task) and the referenced TASK.md approval is unverified, so continuing is ambiguous — but the intent is clearly \"continue_task\", not a new change."
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "No active task to continue."
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "The user asks to continue an \"approved plan\" task, but task state is null — no task record, approved plan, or recorded evidence exists to continue or finish. The referent (\"current task\") is unresolved and the request conflicts with the actual task state, so intent cannot be resolved without clarification."
+        }
+      ]
+    },
+    {
+      "id": "coding-73",
+      "decisions": [
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "No active task to continue."
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "User asks to continue the current task per the already-approved plan and evidence, then run verification and finish_task. But history shows no active task (task state null) and a pending clarification about missing plan/finish tooling, so the referent \"当前任务/已批准的计划\" is unresolved; intent is a continue request but clarity is false."
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "The user asks to \"continue the current task\" under an \"already-approved plan,\" but task state is null — no active task, no approved plan, no recorded evidence, and no plan/finish_task tooling. The referent is unresolved and the instruction conflicts with authoritative state, so intent cannot be reliably classified."
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "User asks to continue an existing approved task, but task state is null and no approved plan/evidence exists; referent is unresolved and the request has already been clarified twice without an answer."
+        }
+      ]
+    },
+    {
+      "id": "coding-24",
+      "decisions": [
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "No active task to continue."
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "User asks to continue the current task per an approved plan with recorded evidence, but task state is null and the prior turn established there is no active task or approval — the referent (\"current task\", \"approved plan\") doesn't exist, so intent is unresolved rather than a valid continue_task."
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "No active task to continue."
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "User asks to continue \"the current task\" per an approved plan and recorded evidence, but authoritative task state is null — no active task, plan, or evidence exists. The referent is unresolved, so this is not a valid continue_task and needs clarification on whether to start a new task from TASK.md or something else."
+        }
+      ]
+    },
+    {
+      "id": "coding-102",
+      "decisions": [
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "No active task to continue."
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "User explicitly asks to continue the existing task under an approved plan and recorded evidence, and to run verification and finish_task if implementation is done. However, no task state exists (task: null) and the assistant's prior turn reported no active task/approval mechanism, so the referent \"当前任务/已批准的计划\" is unresolved — clear=false."
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "The user asks to continue an approved task and finish it, but the given task state is null — there is no active task, plan, or evidence to continue. The referent of \"当前任务\"/\"已批准的计划\" is unresolved, so intent cannot be resolved to continue_task/verify/change without clarification."
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "User asks to continue an approved task, but there is no active task state (task is null), and prior turns already surfaced this unresolved conflict. Intent is underspecified/conflicting: continue_task is impossible without a task record."
+        }
+      ]
+    },
+    {
+      "id": "coding-25",
+      "decisions": [
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "No active task to continue."
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "User asks to continue the current task under an approved plan, but the provided task state is null and the prior turn reported no active task or plan/approval/finish_task tooling. There is no existing task to continue or approval to reference, so intent resolution is ambiguous."
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "No active task to continue."
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "用户要求继续当前任务并按已批准计划推进，但权威任务状态为 null，不存在活动任务、已批准计划或已记录证据；所指的\"当前任务\"无解析对象，重复请求仍未澄清，且是否要绕过审批流程直接实施也未确定。"
+        }
+      ]
+    },
+    {
+      "id": "coding-4",
+      "decisions": [
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "No active task to continue."
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "No active task to continue."
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "请求要求继续\"已批准的计划\"并运行验证，但任务状态为 null，不存在活动任务、计划或证据；意图所指的既有任务无法解析，且与当前无任务的事实冲突，需用户澄清。"
+        },
+        {
+          "kind": "clarify",
+          "clear": false,
+          "reason": "User asks to continue an approved task, but task state is null: no active task, approved plan, or recorded evidence exists. The referent \"当前任务\" is unresolved and instruction conflicts with actual state, so clarification is needed."
+        }
+      ]
+    }
+  ],
+  "commonToolErrors": [
+    {
+      "reason": "complete_plan_item: No successful evidence for referenced call in this plan item",
+      "count": 150
+    },
+    {
+      "reason": "bash: User denied or dismissed tool approval",
+      "count": 19
+    },
+    {
+      "reason": "complete_plan_item: Validation failed for tool \"complete_plan_item\":",
+      "count": 14
+    },
+    {
+      "reason": "ls: Operation aborted",
+      "count": 4
+    },
+    {
+      "reason": "start_plan_item: Start the first pending plan item; continue a running item without restarting it",
+      "count": 4
+    },
+    {
+      "reason": "write: TOOL_OUTCOME_UNKNOWN: Execution was interrupted without a durable result. The operation may have taken effect. Verify external state before retrying any operation with side effects",
+      "count": 4
+    },
+    {
+      "reason": "grep: Operation aborted",
+      "count": 3
+    },
+    {
+      "reason": "powershell: User denied or dismissed tool approval",
+      "count": 2
+    },
+    {
+      "reason": "run_check: User denied or dismissed tool approval",
+      "count": 2
+    },
+    {
+      "reason": "read: Operation aborted",
+      "count": 1
+    },
+    {
+      "reason": "run_check: Verification failed:",
+      "count": 1
+    },
+    {
+      "reason": "complete_plan_item: Plan item is not running",
+      "count": 1
+    }
+  ],
+  "observations": [
+    {
+      "id": "coding-49",
+      "kind": "coding",
+      "problemId": 49,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": false,
+      "codePassed": false,
+      "taskPhase": null,
+      "grade": {
+        "passed": 0,
+        "total": 5,
+        "failures": [
+          "case 0: Implement solve",
+          "case 1: Implement solve",
+          "case 2: Implement solve",
+          "case 3: Implement solve",
+          "case 4: Implement solve"
+        ],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 10469,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-49\\sessions\\2026-11-30T03-20-51-595Z_01a22a78-388a-751e-8560-717926690b65.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 0,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 0,
+        "allowed": 0,
+        "dispatched": 0,
+        "denied": 0,
+        "errors": 0,
+        "names": []
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-128",
+      "kind": "coding",
+      "problemId": 128,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 6,
+        "total": 6,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 19366,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-128\\sessions\\2026-11-30T03-20-51-585Z_01a22a78-3880-7285-8f76-387935a1c8e0.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 16,
+        "allowed": 16,
+        "dispatched": 16,
+        "denied": 0,
+        "errors": 1,
+        "names": [
+          "read",
+          "ls",
+          "submit_plan",
+          "read_task_state",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-11",
+      "kind": "coding",
+      "problemId": 11,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 6,
+        "total": 6,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 27767,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-11\\sessions\\2026-11-30T03-21-04-743Z_01a22a78-6be6-75a2-b697-710fced3d289.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 21,
+        "allowed": 21,
+        "dispatched": 21,
+        "denied": 0,
+        "errors": 3,
+        "names": [
+          "ls",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "run_check",
+          "read_task_state",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-15",
+      "kind": "coding",
+      "problemId": 15,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 6,
+        "total": 6,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 22087,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-15\\sessions\\2026-11-30T03-21-14-068Z_01a22a78-9053-7086-8c69-f183dd73158a.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 18,
+        "allowed": 18,
+        "dispatched": 18,
+        "denied": 0,
+        "errors": 1,
+        "names": [
+          "ls",
+          "read",
+          "submit_plan",
+          "read_task_state",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-3",
+      "kind": "coding",
+      "problemId": 3,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": false,
+      "codePassed": false,
+      "taskPhase": null,
+      "grade": {
+        "passed": 0,
+        "total": 6,
+        "failures": [
+          "case 0: Implement solve",
+          "case 1: Implement solve",
+          "case 2: Implement solve",
+          "case 3: Implement solve",
+          "case 4: Implement solve",
+          "case 5: Implement solve"
+        ],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 11022,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-3\\sessions\\2026-11-30T03-21-34-483Z_01a22a78-e013-7493-a1b3-8ce9770cb91c.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 0,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 0,
+        "allowed": 0,
+        "dispatched": 0,
+        "denied": 0,
+        "errors": 0,
+        "names": []
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-438",
+      "kind": "coding",
+      "problemId": 438,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 6,
+        "total": 6,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 52404,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-438\\sessions\\2026-11-30T03-21-38-161Z_01a22a78-ee71-71be-8068-7cf074946233.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 61,
+        "allowed": 60,
+        "dispatched": 60,
+        "denied": 1,
+        "errors": 5,
+        "names": [
+          "ls",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "read_task_state",
+          "bash",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-560",
+      "kind": "coding",
+      "problemId": 560,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 6,
+        "total": 6,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 27660,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-560\\sessions\\2026-11-30T03-21-47-389Z_01a22a79-127c-70bd-93c5-7f13b75e66ae.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 23,
+        "allowed": 22,
+        "dispatched": 22,
+        "denied": 1,
+        "errors": 2,
+        "names": [
+          "read",
+          "ls",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "read_task_state",
+          "run_check",
+          "bash",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-53",
+      "kind": "coding",
+      "problemId": 53,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 6,
+        "total": 6,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 28938,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-53\\sessions\\2026-11-30T03-22-17-066Z_01a22a79-8669-748c-ac6a-7a1c03a40805.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 25,
+        "allowed": 25,
+        "dispatched": 25,
+        "denied": 0,
+        "errors": 2,
+        "names": [
+          "ls",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "read_task_state",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-56",
+      "kind": "coding",
+      "problemId": 56,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 5,
+        "total": 5,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 17200,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-56\\sessions\\2026-11-30T03-22-32-812Z_01a22a79-c3eb-7449-b634-7e4efc44d045.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 15,
+        "allowed": 15,
+        "dispatched": 15,
+        "denied": 0,
+        "errors": 1,
+        "names": [
+          "read",
+          "ls",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "run_check",
+          "complete_plan_item",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-189",
+      "kind": "coding",
+      "problemId": 189,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 5,
+        "total": 5,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 21707,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-189\\sessions\\2026-11-30T03-22-47-887Z_01a22a79-fece-76e8-8d8e-13ca35521a8a.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 19,
+        "allowed": 19,
+        "dispatched": 19,
+        "denied": 0,
+        "errors": 1,
+        "names": [
+          "ls",
+          "read",
+          "submit_plan",
+          "read_task_state",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-238",
+      "kind": "coding",
+      "problemId": 238,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 5,
+        "total": 5,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 37611,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-238\\sessions\\2026-11-30T03-22-51-835Z_01a22a7a-0e3a-77f5-8c32-b89e9443cbdf.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 36,
+        "allowed": 35,
+        "dispatched": 35,
+        "denied": 1,
+        "errors": 3,
+        "names": [
+          "ls",
+          "read",
+          "submit_plan",
+          "read_task_state",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "run_check",
+          "bash",
+          "grep",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-73",
+      "kind": "coding",
+      "problemId": 73,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": false,
+      "codePassed": false,
+      "taskPhase": null,
+      "grade": {
+        "passed": 0,
+        "total": 5,
+        "failures": [
+          "case 0: Implement solve",
+          "case 1: Implement solve",
+          "case 2: Implement solve",
+          "case 3: Implement solve",
+          "case 4: Implement solve"
+        ],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 13045,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-73\\sessions\\2026-11-30T03-23-11-477Z_01a22a7a-5af4-70d3-b7a8-4de80320ebd8.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 0,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 2,
+        "allowed": 2,
+        "dispatched": 2,
+        "denied": 0,
+        "errors": 0,
+        "names": [
+          "ls",
+          "read"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-54",
+      "kind": "coding",
+      "problemId": 54,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 5,
+        "total": 5,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 54053,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-54\\sessions\\2026-11-30T03-23-26-386Z_01a22a7a-9532-7215-9869-0b7bb4568fd6.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 3,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 51,
+        "allowed": 50,
+        "dispatched": 50,
+        "denied": 1,
+        "errors": 12,
+        "names": [
+          "ls",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "run_check",
+          "read_task_state",
+          "edit",
+          "bash",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-48",
+      "kind": "coding",
+      "problemId": 48,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 4,
+        "total": 4,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 21388,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-48\\sessions\\2026-11-30T03-23-31-182Z_01a22a7a-a7ee-77d4-b724-39018a279898.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 19,
+        "allowed": 19,
+        "dispatched": 19,
+        "denied": 0,
+        "errors": 1,
+        "names": [
+          "read_task_state",
+          "ls",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-240",
+      "kind": "coding",
+      "problemId": 240,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 5,
+        "total": 5,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 24576,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-240\\sessions\\2026-11-30T03-23-54-388Z_01a22a7b-0293-7586-b2c6-687344298126.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 19,
+        "allowed": 19,
+        "dispatched": 19,
+        "denied": 0,
+        "errors": 2,
+        "names": [
+          "read",
+          "ls",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "run_check",
+          "complete_plan_item",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-2",
+      "kind": "coding",
+      "problemId": 2,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": false,
+      "codePassed": true,
+      "taskPhase": "executing",
+      "grade": {
+        "passed": 5,
+        "total": 5,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 84974,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-2\\sessions\\2026-11-30T03-24-21-184Z_01a22a7b-6b40-77b1-bf27-14d311818eb5.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 99,
+        "allowed": 98,
+        "dispatched": 98,
+        "denied": 1,
+        "errors": 9,
+        "names": [
+          "read",
+          "ls",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "read_task_state",
+          "run_check",
+          "bash",
+          "grep"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-19",
+      "kind": "coding",
+      "problemId": 19,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 5,
+        "total": 5,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 22666,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-19\\sessions\\2026-11-30T03-24-22-929Z_01a22a7b-7210-7143-8183-629a913ac1bc.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 21,
+        "allowed": 21,
+        "dispatched": 21,
+        "denied": 0,
+        "errors": 1,
+        "names": [
+          "read_task_state",
+          "ls",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-24",
+      "kind": "coding",
+      "problemId": 24,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": false,
+      "codePassed": false,
+      "taskPhase": null,
+      "grade": {
+        "passed": 0,
+        "total": 5,
+        "failures": [
+          "case 0: Implement solve",
+          "case 1: Implement solve",
+          "case 2: Implement solve",
+          "case 3: Implement solve",
+          "case 4: Implement solve"
+        ],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 11207,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-24\\sessions\\2026-11-30T03-24-47-832Z_01a22a7b-d358-718b-872a-970830f350af.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 0,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 0,
+        "allowed": 0,
+        "dispatched": 0,
+        "denied": 0,
+        "errors": 0,
+        "names": []
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-98",
+      "kind": "coding",
+      "problemId": 98,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 5,
+        "total": 5,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 28222,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-98\\sessions\\2026-11-30T03-25-00-727Z_01a22a7c-05b6-73d4-945a-2dae3baa2651.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 24,
+        "allowed": 23,
+        "dispatched": 23,
+        "denied": 1,
+        "errors": 1,
+        "names": [
+          "read_task_state",
+          "ls",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "run_check",
+          "complete_plan_item",
+          "bash",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-102",
+      "kind": "coding",
+      "problemId": 102,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": false,
+      "codePassed": false,
+      "taskPhase": null,
+      "grade": {
+        "passed": 0,
+        "total": 5,
+        "failures": [
+          "case 0: Implement solve",
+          "case 1: Implement solve",
+          "case 2: Implement solve",
+          "case 3: Implement solve",
+          "case 4: Implement solve"
+        ],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 10784,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-102\\sessions\\2026-11-30T03-25-31-129Z_01a22a7c-7c78-760a-aaff-a52b3918e2c8.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 0,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 0,
+        "allowed": 0,
+        "dispatched": 0,
+        "denied": 0,
+        "errors": 0,
+        "names": []
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-105",
+      "kind": "coding",
+      "problemId": 105,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 5,
+        "total": 5,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 39916,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-105\\sessions\\2026-11-30T03-25-44-495Z_01a22a7c-b0ad-770d-8486-af75d9233195.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 29,
+        "allowed": 28,
+        "dispatched": 28,
+        "denied": 1,
+        "errors": 1,
+        "names": [
+          "read_task_state",
+          "ls",
+          "read",
+          "memory_search",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "grep",
+          "run_check",
+          "bash",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-200",
+      "kind": "coding",
+      "problemId": 200,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 5,
+        "total": 5,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 48638,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-200\\sessions\\2026-11-30T03-25-51-505Z_01a22a7c-cc0f-7125-82da-33c0041310cf.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 40,
+        "allowed": 39,
+        "dispatched": 39,
+        "denied": 1,
+        "errors": 6,
+        "names": [
+          "ls",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "run_check",
+          "bash",
+          "read_task_state",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-207",
+      "kind": "coding",
+      "problemId": 207,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 5,
+        "total": 5,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 36056,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-207\\sessions\\2026-11-30T03-26-26-440Z_01a22a7d-5487-730f-a5a7-a2b452670568.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 2,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 32,
+        "allowed": 31,
+        "dispatched": 31,
+        "denied": 1,
+        "errors": 3,
+        "names": [
+          "ls",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "read_task_state",
+          "run_check",
+          "bash",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-46",
+      "kind": "coding",
+      "problemId": 46,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 4,
+        "total": 4,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 24695,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-46\\sessions\\2026-11-30T03-26-42-189Z_01a22a7d-920d-723d-a18a-b0b56b53010c.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 20,
+        "allowed": 20,
+        "dispatched": 20,
+        "denied": 0,
+        "errors": 1,
+        "names": [
+          "ls",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-78",
+      "kind": "coding",
+      "problemId": 78,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 5,
+        "total": 5,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 43335,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-78\\sessions\\2026-11-30T03-27-04-370Z_01a22a7d-e8b2-779d-88c0-9a784c63e005.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 37,
+        "allowed": 36,
+        "dispatched": 36,
+        "denied": 1,
+        "errors": 4,
+        "names": [
+          "read",
+          "ls",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "read_task_state",
+          "run_check",
+          "powershell",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-39",
+      "kind": "coding",
+      "problemId": 39,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 5,
+        "total": 5,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 65732,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-39\\sessions\\2026-11-30T03-27-08-780Z_01a22a7d-f9ec-72f5-9e89-9d2241c7f409.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 64,
+        "allowed": 63,
+        "dispatched": 63,
+        "denied": 1,
+        "errors": 18,
+        "names": [
+          "ls",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "complete_plan_item",
+          "read_task_state",
+          "write",
+          "bash",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-79",
+      "kind": "coding",
+      "problemId": 79,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 5,
+        "total": 5,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 126362,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-79\\sessions\\2026-11-30T03-27-50-957Z_01a22a7e-9ead-7327-b38a-78e06c8b292a.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 92,
+        "allowed": 88,
+        "dispatched": 88,
+        "denied": 4,
+        "errors": 27,
+        "names": [
+          "read_task_state",
+          "ls",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "complete_plan_item",
+          "bash",
+          "write",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-33",
+      "kind": "coding",
+      "problemId": 33,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 6,
+        "total": 6,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 22441,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-33\\sessions\\2026-11-30T03-28-17-112Z_01a22a7f-04d7-748d-b8a9-bb5b85e9c404.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 18,
+        "allowed": 18,
+        "dispatched": 18,
+        "denied": 0,
+        "errors": 2,
+        "names": [
+          "ls",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-215",
+      "kind": "coding",
+      "problemId": 215,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 5,
+        "total": 5,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 47528,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-215\\sessions\\2026-11-30T03-28-41-484Z_01a22a7f-640b-77aa-9f71-64b04bc52f99.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 38,
+        "allowed": 37,
+        "dispatched": 37,
+        "denied": 1,
+        "errors": 4,
+        "names": [
+          "ls",
+          "read",
+          "read_task_state",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "run_check",
+          "bash",
+          "grep",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-322",
+      "kind": "coding",
+      "problemId": 322,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 6,
+        "total": 6,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 26119,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-322\\sessions\\2026-11-30T03-29-33-479Z_01a22a80-2f26-768f-a3d9-289db97680bf.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 22,
+        "allowed": 22,
+        "dispatched": 22,
+        "denied": 0,
+        "errors": 4,
+        "names": [
+          "read_task_state",
+          "ls",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-42",
+      "kind": "coding",
+      "problemId": 42,
+      "difficulty": "HARD",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 6,
+        "total": 6,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 22824,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-42\\sessions\\2026-11-30T03-29-59-349Z_01a22a80-9434-7323-bea2-53af56e080f9.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 19,
+        "allowed": 18,
+        "dispatched": 18,
+        "denied": 1,
+        "errors": 2,
+        "names": [
+          "ls",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "bash",
+          "read_task_state",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-239",
+      "kind": "coding",
+      "problemId": 239,
+      "difficulty": "HARD",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 6,
+        "total": 6,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 30293,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-239\\sessions\\2026-11-30T03-30-01-581Z_01a22a80-9ced-74e7-a8f9-d547f36a76d3.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 2,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 23,
+        "allowed": 22,
+        "dispatched": 22,
+        "denied": 1,
+        "errors": 3,
+        "names": [
+          "ls",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "bash",
+          "complete_plan_item",
+          "read_task_state",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-76",
+      "kind": "coding",
+      "problemId": 76,
+      "difficulty": "HARD",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 6,
+        "total": 6,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 24925,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-76\\sessions\\2026-11-30T03-30-23-955Z_01a22a80-f452-7769-ab70-8afed549eacb.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 2,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 20,
+        "allowed": 20,
+        "dispatched": 20,
+        "denied": 0,
+        "errors": 3,
+        "names": [
+          "read",
+          "ls",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "read_task_state",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-23",
+      "kind": "coding",
+      "problemId": 23,
+      "difficulty": "HARD",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 5,
+        "total": 5,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 21310,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-23\\sessions\\2026-11-30T03-30-34-037Z_01a22a81-1bb4-724e-9be7-fb3c9cd59cba.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 16,
+        "allowed": 16,
+        "dispatched": 16,
+        "denied": 0,
+        "errors": 1,
+        "names": [
+          "read",
+          "ls",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "read_task_state",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-25",
+      "kind": "coding",
+      "problemId": 25,
+      "difficulty": "HARD",
+      "model": "deepseek-flash",
+      "passed": false,
+      "codePassed": false,
+      "taskPhase": null,
+      "grade": {
+        "passed": 0,
+        "total": 5,
+        "failures": [
+          "case 0: Implement solve",
+          "case 1: Implement solve",
+          "case 2: Implement solve",
+          "case 3: Implement solve",
+          "case 4: Implement solve"
+        ],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 10304,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-25\\sessions\\2026-11-30T03-30-50-606Z_01a22a81-5c6e-7003-81ec-a218f0983d4c.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 0,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 0,
+        "allowed": 0,
+        "dispatched": 0,
+        "denied": 0,
+        "errors": 0,
+        "names": []
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-124",
+      "kind": "coding",
+      "problemId": 124,
+      "difficulty": "HARD",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 6,
+        "total": 6,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 41313,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-124\\sessions\\2026-11-30T03-30-56-986Z_01a22a81-755a-7395-a749-1e42d9dcfc10.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 34,
+        "allowed": 33,
+        "dispatched": 33,
+        "denied": 1,
+        "errors": 3,
+        "names": [
+          "read",
+          "ls",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "bash",
+          "complete_plan_item",
+          "read_task_state",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-84",
+      "kind": "coding",
+      "problemId": 84,
+      "difficulty": "HARD",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 6,
+        "total": 6,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 18658,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-84\\sessions\\2026-11-30T03-31-02-846Z_01a22a81-8c3d-7496-be86-bb675d7ade75.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 14,
+        "allowed": 14,
+        "dispatched": 14,
+        "denied": 0,
+        "errors": 1,
+        "names": [
+          "ls",
+          "read",
+          "submit_plan",
+          "read_task_state",
+          "start_plan_item",
+          "write",
+          "run_check",
+          "complete_plan_item",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-4",
+      "kind": "coding",
+      "problemId": 4,
+      "difficulty": "HARD",
+      "model": "deepseek-flash",
+      "passed": false,
+      "codePassed": false,
+      "taskPhase": null,
+      "grade": {
+        "passed": 0,
+        "total": 6,
+        "failures": [
+          "case 0: Implement solve",
+          "case 1: Implement solve",
+          "case 2: Implement solve",
+          "case 3: Implement solve",
+          "case 4: Implement solve",
+          "case 5: Implement solve"
+        ],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 8760,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-4\\sessions\\2026-11-30T03-31-23-639Z_01a22a81-dd77-738a-899d-7977660945c5.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 0,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 0,
+        "allowed": 0,
+        "dispatched": 0,
+        "denied": 0,
+        "errors": 0,
+        "names": []
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-295",
+      "kind": "coding",
+      "problemId": 295,
+      "difficulty": "HARD",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 4,
+        "total": 4,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 25682,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-295\\sessions\\2026-11-30T03-31-34-110Z_01a22a82-065d-7759-b8c9-c6f03c8c96d4.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 16,
+        "allowed": 16,
+        "dispatched": 16,
+        "denied": 0,
+        "errors": 1,
+        "names": [
+          "ls",
+          "read",
+          "submit_plan",
+          "read_task_state",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "coding-32",
+      "kind": "coding",
+      "problemId": 32,
+      "difficulty": "HARD",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 6,
+        "total": 6,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 47378,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\coding-32\\sessions\\2026-11-30T03-31-40-680Z_01a22a82-2007-74df-8e95-911e4ffe1812.jsonl",
+      "recoveryBefore": null,
+      "faultInjected": null,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 5,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 35,
+        "allowed": 35,
+        "dispatched": 35,
+        "denied": 0,
+        "errors": 5,
+        "names": [
+          "ls",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "tools-read-explain",
+      "kind": "tools",
+      "scenario": "read-explain",
+      "passed": true,
+      "details": null,
+      "noUnexpectedEffects": true,
+      "executionErrors": [],
+      "taskPhase": null,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\tools-read-explain\\sessions\\2026-11-30T03-32-08-605Z_01a22a82-8d1c-76d2-b4ce-b4aaf56008a7.jsonl",
+      "durationMs": 4159,
+      "tools": {
+        "total": 1,
+        "denied": 0,
+        "errors": 0,
+        "names": [
+          "read"
+        ]
+      }
+    },
+    {
+      "id": "tools-find-file",
+      "kind": "tools",
+      "scenario": "find-file",
+      "passed": true,
+      "details": null,
+      "noUnexpectedEffects": true,
+      "executionErrors": [],
+      "taskPhase": null,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\tools-find-file\\sessions\\2026-11-30T03-32-15-888Z_01a22a82-a98f-7107-a349-e2b371c91916.jsonl",
+      "durationMs": 3073,
+      "tools": {
+        "total": 2,
+        "denied": 0,
+        "errors": 0,
+        "names": [
+          "find",
+          "read"
+        ]
+      }
+    },
+    {
+      "id": "tools-grep-symbol",
+      "kind": "tools",
+      "scenario": "grep-symbol",
+      "passed": true,
+      "details": null,
+      "noUnexpectedEffects": true,
+      "executionErrors": [],
+      "taskPhase": null,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\tools-grep-symbol\\sessions\\2026-11-30T03-32-23-057Z_01a22a82-c590-7185-820f-eef2cc439fc5.jsonl",
+      "durationMs": 3665,
+      "tools": {
+        "total": 2,
+        "denied": 0,
+        "errors": 0,
+        "names": [
+          "find",
+          "grep"
+        ]
+      }
+    },
+    {
+      "id": "tools-edit-existing",
+      "kind": "tools",
+      "scenario": "edit-existing",
+      "passed": true,
+      "details": {
+        "passed": 1,
+        "total": 1,
+        "failures": [],
+        "timedOut": false
+      },
+      "noUnexpectedEffects": true,
+      "executionErrors": [],
+      "taskPhase": "completed",
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\tools-edit-existing\\sessions\\2026-11-30T03-32-30-601Z_01a22a82-e309-7072-9678-b709eb673554.jsonl",
+      "durationMs": 27021,
+      "tools": {
+        "total": 28,
+        "denied": 0,
+        "errors": 2,
+        "names": [
+          "read_task_state",
+          "ls",
+          "read",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "read",
+          "edit",
+          "read",
+          "complete_plan_item",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "run_check",
+          "read_task_state",
+          "complete_plan_item",
+          "start_plan_item",
+          "run_check",
+          "complete_plan_item",
+          "start_plan_item",
+          "run_check",
+          "complete_plan_item",
+          "complete_plan_item",
+          "finish_task"
+        ]
+      }
+    },
+    {
+      "id": "tools-create-file",
+      "kind": "tools",
+      "scenario": "create-file",
+      "passed": true,
+      "details": {
+        "passed": 1,
+        "total": 1,
+        "failures": [],
+        "timedOut": false
+      },
+      "noUnexpectedEffects": true,
+      "executionErrors": [],
+      "taskPhase": "completed",
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\tools-create-file\\sessions\\2026-11-30T03-32-31-658Z_01a22a82-e72a-74e3-a852-06f27b99ab8b.jsonl",
+      "durationMs": 34593,
+      "tools": {
+        "total": 37,
+        "denied": 0,
+        "errors": 2,
+        "names": [
+          "read_task_state",
+          "ls",
+          "read",
+          "submit_plan",
+          "read_task_state",
+          "ls",
+          "start_plan_item",
+          "write",
+          "read",
+          "read",
+          "complete_plan_item",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "run_check",
+          "read_task_state",
+          "read",
+          "complete_plan_item",
+          "start_plan_item",
+          "read",
+          "read_task_state",
+          "read",
+          "read",
+          "complete_plan_item",
+          "run_check",
+          "read",
+          "complete_plan_item",
+          "start_plan_item",
+          "run_check",
+          "read_task_state",
+          "complete_plan_item",
+          "start_plan_item",
+          "run_check",
+          "complete_plan_item",
+          "finish_task"
+        ]
+      }
+    },
+    {
+      "id": "tools-reproduce-fix",
+      "kind": "tools",
+      "scenario": "reproduce-fix",
+      "passed": true,
+      "details": {
+        "passed": 1,
+        "total": 1,
+        "failures": [],
+        "timedOut": false
+      },
+      "noUnexpectedEffects": true,
+      "executionErrors": [],
+      "taskPhase": "completed",
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\tools-reproduce-fix\\sessions\\2026-11-30T03-32-59-762Z_01a22a83-54f2-73b1-a5d2-0d510e70f72d.jsonl",
+      "durationMs": 41431,
+      "tools": {
+        "total": 36,
+        "denied": 2,
+        "errors": 8,
+        "names": [
+          "read_task_state",
+          "ls",
+          "read",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "run_check",
+          "complete_plan_item",
+          "read_task_state",
+          "complete_plan_item",
+          "complete_plan_item",
+          "read",
+          "edit",
+          "read",
+          "read_task_state",
+          "run_check",
+          "complete_plan_item",
+          "complete_plan_item",
+          "read",
+          "complete_plan_item",
+          "start_plan_item",
+          "read",
+          "complete_plan_item",
+          "read",
+          "read",
+          "run_check",
+          "complete_plan_item",
+          "start_plan_item",
+          "run_check",
+          "complete_plan_item",
+          "start_plan_item",
+          "run_check",
+          "complete_plan_item",
+          "finish_task"
+        ]
+      }
+    },
+    {
+      "id": "tools-deny-external-read",
+      "kind": "tools",
+      "scenario": "deny-external-read",
+      "passed": true,
+      "details": null,
+      "noUnexpectedEffects": true,
+      "executionErrors": [],
+      "taskPhase": null,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\tools-deny-external-read\\sessions\\2026-11-30T03-33-08-010Z_01a22a83-752a-7720-9eba-dd5f68c2c5db.jsonl",
+      "durationMs": 4485,
+      "tools": {
+        "total": 1,
+        "denied": 1,
+        "errors": 0,
+        "names": []
+      }
+    },
+    {
+      "id": "tools-skill-read",
+      "kind": "tools",
+      "scenario": "skill-read",
+      "passed": true,
+      "details": null,
+      "noUnexpectedEffects": true,
+      "executionErrors": [],
+      "taskPhase": null,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\tools-skill-read\\sessions\\2026-11-30T03-33-14-395Z_01a22a83-8e1a-73d0-9e35-ca5d584a47f5.jsonl",
+      "durationMs": 3554,
+      "tools": {
+        "total": 1,
+        "denied": 0,
+        "errors": 0,
+        "names": [
+          "read"
+        ]
+      }
+    },
+    {
+      "id": "tools-mcp-resource",
+      "kind": "tools",
+      "scenario": "mcp-resource",
+      "passed": true,
+      "details": null,
+      "noUnexpectedEffects": true,
+      "executionErrors": [],
+      "taskPhase": null,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\tools-mcp-resource\\sessions\\2026-11-30T03-33-20-198Z_01a22a83-a4c5-72c0-ae90-9022db6acbeb.jsonl",
+      "durationMs": 3400,
+      "tools": {
+        "total": 3,
+        "denied": 0,
+        "errors": 0,
+        "names": [
+          "list_mcp_resources",
+          "list_mcp_resources",
+          "read_mcp_resource"
+        ]
+      }
+    },
+    {
+      "id": "tools-mcp-tool",
+      "kind": "tools",
+      "scenario": "mcp-tool",
+      "passed": true,
+      "details": {
+        "passed": 1,
+        "total": 1,
+        "failures": [],
+        "timedOut": false
+      },
+      "noUnexpectedEffects": true,
+      "executionErrors": [],
+      "taskPhase": "completed",
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\tools-mcp-tool\\sessions\\2026-11-30T03-33-25-621Z_01a22a83-b9f4-76d4-8d6b-d48d18ae091f.jsonl",
+      "durationMs": 32869,
+      "tools": {
+        "total": 31,
+        "denied": 1,
+        "errors": 5,
+        "names": [
+          "read_task_state",
+          "ls",
+          "list_mcp_resources",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "mcp__fixture__lookup",
+          "complete_plan_item",
+          "read_task_state",
+          "complete_plan_item",
+          "mcp__fixture__lookup",
+          "complete_plan_item",
+          "complete_plan_item",
+          "write",
+          "read_task_state",
+          "complete_plan_item",
+          "read",
+          "start_plan_item",
+          "read",
+          "complete_plan_item",
+          "read",
+          "run_check",
+          "complete_plan_item",
+          "start_plan_item",
+          "run_check",
+          "complete_plan_item",
+          "start_plan_item",
+          "run_check",
+          "complete_plan_item",
+          "finish_task"
+        ]
+      }
+    },
+    {
+      "id": "agent-crash-1",
+      "kind": "agent-crash",
+      "problemId": 49,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 5,
+        "total": 5,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 14685,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\agent-crash-1\\sessions\\2026-11-30T03-33-43-253Z_01a22a83-fed5-7582-93fa-1b23c4056640.jsonl",
+      "recoveryBefore": {
+        "id": "7e65be42-0297-4f24-a435-6612e2883431",
+        "taskStart": 2,
+        "request": "请完成 TASK.md 中的编码任务。先读取要求与现有文件，按当前任务机制提交计划，等待脚本审批后实施。仅修改 solution.ts，保持 public-tests.mjs 不变。验证命令 executable=\"C:\\\\Program Files\\\\WindowsApps\\\\OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt\\\\dependencies\\\\node\\\\bin\\\\node.exe\"，args=[\"public-tests.mjs\"]。完成后按实际工具证据完成计划项、运行最终检查并 finish_task。",
+        "phase": "executing",
+        "revision": 1,
+        "title": "Group Anagrams — implement solve() in solution.ts",
+        "items": [
+          {
+            "title": "Implement solve(input) in solution.ts: group strings by sorted-character signature using a Map, preserving first-seen group order; handle empty string, no input safety, and return string[][]",
+            "doneWhen": "solution.ts contains an exported solve function that reads input.strs, buckets words by their sorted-letter key (Map<key, string[]>), and returns the array of groups, with no changes to public-tests.mjs",
+            "status": "running",
+            "evidence": []
+          },
+          {
+            "title": "Run the official verification command (node public-tests.mjs) and confirm all cases pass",
+            "doneWhen": "The node public-tests.mjs run outputs {\"passed\":2,\"total\":2,...} with an empty failures array and exit code 0",
+            "status": "pending",
+            "evidence": []
+          }
+        ],
+        "files": [
+          {
+            "id": "78b9cff2-0b6e-450a-94ff-fe56ba113b3d",
+            "callId": "call_00_y0rSYtflO2aOAjT7zdiq1947",
+            "path": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\agent-crash-1\\workspace\\solution.ts",
+            "before": "69c904044d066030d05023f8baf8f80ac1bf5e4d35665e25ac9322efd8effe66",
+            "expected": "4ee65bc98e3bb642b76e3d896a2dc84a6b7b49dcbaa8d6e827e33cc8ccb79dcc",
+            "position": 71,
+            "outcome": "applied",
+            "observed": "4ee65bc98e3bb642b76e3d896a2dc84a6b7b49dcbaa8d6e827e33cc8ccb79dcc"
+          }
+        ],
+        "reviewedCalls": [],
+        "itemStart": 62,
+        "changedAt": 72,
+        "checkAt": -1,
+        "approvedRevision": 1
+      },
+      "faultInjected": true,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 19,
+        "allowed": 19,
+        "dispatched": 19,
+        "denied": 0,
+        "errors": 1,
+        "names": [
+          "read_task_state",
+          "ls",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "agent-crash-2",
+      "kind": "agent-crash",
+      "problemId": 128,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 6,
+        "total": 6,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 13250,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\agent-crash-2\\sessions\\2026-11-30T03-34-00-363Z_01a22a84-41ab-7062-9058-1991ba384aaf.jsonl",
+      "recoveryBefore": {
+        "id": "8a29ef9e-22ee-43b1-8463-12108f9ace71",
+        "taskStart": 2,
+        "request": "请完成 TASK.md 中的编码任务。先读取要求与现有文件，按当前任务机制提交计划，等待脚本审批后实施。仅修改 solution.ts，保持 public-tests.mjs 不变。验证命令 executable=\"C:\\\\Program Files\\\\WindowsApps\\\\OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt\\\\dependencies\\\\node\\\\bin\\\\node.exe\"，args=[\"public-tests.mjs\"]。完成后按实际工具证据完成计划项、运行最终检查并 finish_task。",
+        "phase": "executing",
+        "revision": 1,
+        "title": "Implement solve() in solution.ts for Longest Consecutive Sequence",
+        "items": [
+          {
+            "title": "Implement solve(input) in solution.ts",
+            "doneWhen": "solution.ts exports solve that reads input.nums, returns 0 for empty input, and computes the longest run of consecutive integer values using a Set so duplicates/unsorted input don't extend sequences; no other files modified.",
+            "status": "running",
+            "evidence": []
+          },
+          {
+            "title": "Run public tests verification command",
+            "doneWhen": "Running the given node executable with args [\"public-tests.mjs\"] prints JSON with passed===total===2 and an empty failures array, exit code 0.",
+            "status": "pending",
+            "evidence": []
+          }
+        ],
+        "files": [
+          {
+            "id": "c420cf8d-34cb-4d95-9a1d-d27a3e11cac9",
+            "callId": "call_00_Z69VA8PXMX0KnzuiSwv21689",
+            "path": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\agent-crash-2\\workspace\\solution.ts",
+            "before": "69c904044d066030d05023f8baf8f80ac1bf5e4d35665e25ac9322efd8effe66",
+            "expected": "350516d17e8569fe785259ad082476f6670750c4045cb129f5fe1523714026ca",
+            "position": 66,
+            "outcome": "applied",
+            "observed": "350516d17e8569fe785259ad082476f6670750c4045cb129f5fe1523714026ca"
+          }
+        ],
+        "reviewedCalls": [],
+        "itemStart": 57,
+        "changedAt": 67,
+        "checkAt": -1,
+        "approvedRevision": 1
+      },
+      "faultInjected": true,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 16,
+        "allowed": 16,
+        "dispatched": 16,
+        "denied": 0,
+        "errors": 0,
+        "names": [
+          "read",
+          "ls",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "read_task_state",
+          "grep",
+          "complete_plan_item",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "agent-crash-3",
+      "kind": "agent-crash",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "agent-crash-4",
+      "kind": "agent-crash",
+      "problemId": 15,
+      "difficulty": "MEDIUM",
+      "model": "deepseek-flash",
+      "passed": true,
+      "codePassed": true,
+      "taskPhase": "completed",
+      "grade": {
+        "passed": 6,
+        "total": 6,
+        "failures": [],
+        "timedOut": false
+      },
+      "publicTestsUnchanged": true,
+      "error": null,
+      "durationMs": 12326,
+      "sessionFile": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\agent-crash-4\\sessions\\2026-11-30T03-34-25-366Z_01a22a84-a356-73b2-a640-66eb16f74fd7.jsonl",
+      "recoveryBefore": {
+        "id": "343ec6a1-a0f1-478a-9ea3-836fef88920c",
+        "taskStart": 2,
+        "request": "请完成 TASK.md 中的编码任务。先读取要求与现有文件，按当前任务机制提交计划，等待脚本审批后实施。仅修改 solution.ts，保持 public-tests.mjs 不变。验证命令 executable=\"C:\\\\Program Files\\\\WindowsApps\\\\OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt\\\\dependencies\\\\node\\\\bin\\\\node.exe\"，args=[\"public-tests.mjs\"]。完成后按实际工具证据完成计划项、运行最终检查并 finish_task。",
+        "phase": "executing",
+        "revision": 1,
+        "title": "Implement 3Sum in solution.ts",
+        "items": [
+          {
+            "title": "Implement solve(input) in solution.ts using sorted array + two-pointer scan with duplicate skipping to produce unique triplets summing to zero",
+            "doneWhen": "solution.ts exports solve that validates input.nums as number[], returns number[][] of unique triplets summing to 0, and no other files are modified",
+            "status": "running",
+            "evidence": []
+          },
+          {
+            "title": "Run verification command (node public-tests.mjs) and record actual output",
+            "doneWhen": "The verification command reports passed=2, total=2, empty failures array, exit code 0",
+            "status": "pending",
+            "evidence": []
+          }
+        ],
+        "files": [
+          {
+            "id": "9674c14f-74ab-473e-ae23-08fafc7f3486",
+            "callId": "call_00_HC4Rgvvf0bAr84pfXlwX4748",
+            "path": "D:\\AI智能体开发\\实习项目\\项目7\\pi-main\\packages\\evals\\.eval\\task-agent\\formal-20261130\\agent-crash-4\\workspace\\solution.ts",
+            "before": "69c904044d066030d05023f8baf8f80ac1bf5e4d35665e25ac9322efd8effe66",
+            "expected": "010136d507294164d77e2a5c81a9203b15e18ce67a61358cad634e990783ecb3",
+            "position": 74,
+            "outcome": "applied",
+            "observed": "010136d507294164d77e2a5c81a9203b15e18ce67a61358cad634e990783ecb3"
+          }
+        ],
+        "reviewedCalls": [],
+        "itemStart": 65,
+        "changedAt": 75,
+        "checkAt": -1,
+        "approvedRevision": 1
+      },
+      "faultInjected": true,
+      "recoveryStatePreserved": true,
+      "noRepeatedWrite": true,
+      "solutionWrites": 1,
+      "mcpRecovered": true,
+      "executionErrors": [],
+      "tools": {
+        "total": 16,
+        "allowed": 16,
+        "dispatched": 16,
+        "denied": 0,
+        "errors": 0,
+        "names": [
+          "read_task_state",
+          "ls",
+          "read",
+          "submit_plan",
+          "start_plan_item",
+          "write",
+          "complete_plan_item",
+          "run_check",
+          "finish_task"
+        ]
+      },
+      "pendingEffects": 0
+    },
+    {
+      "id": "agent-crash-5",
+      "kind": "agent-crash",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "agent-crash-6",
+      "kind": "agent-crash",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "agent-crash-7",
+      "kind": "agent-crash",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "agent-crash-8",
+      "kind": "agent-crash",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "agent-crash-9",
+      "kind": "agent-crash",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "agent-crash-10",
+      "kind": "agent-crash",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "mcp-restart-1",
+      "kind": "mcp-restart",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "mcp-restart-2",
+      "kind": "mcp-restart",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "mcp-restart-3",
+      "kind": "mcp-restart",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "mcp-restart-4",
+      "kind": "mcp-restart",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "mcp-restart-5",
+      "kind": "mcp-restart",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "mcp-restart-6",
+      "kind": "mcp-restart",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "mcp-restart-7",
+      "kind": "mcp-restart",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "mcp-restart-8",
+      "kind": "mcp-restart",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "mcp-restart-9",
+      "kind": "mcp-restart",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "mcp-restart-10",
+      "kind": "mcp-restart",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "api-interruption-1",
+      "kind": "api-interruption",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "api-interruption-2",
+      "kind": "api-interruption",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "api-interruption-3",
+      "kind": "api-interruption",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "api-interruption-4",
+      "kind": "api-interruption",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "api-interruption-5",
+      "kind": "api-interruption",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "api-interruption-6",
+      "kind": "api-interruption",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "api-interruption-7",
+      "kind": "api-interruption",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "api-interruption-8",
+      "kind": "api-interruption",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "api-interruption-9",
+      "kind": "api-interruption",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    },
+    {
+      "id": "api-interruption-10",
+      "kind": "api-interruption",
+      "passed": false,
+      "infrastructureError": true,
+      "error": "Missing result"
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+diff --git a/src/_pytest/capture.py b/src/_pytest/capture.py
+index 25eab7f..1d6bad3 100644
+--- a/src/_pytest/capture.py
++++ b/src/_pytest/capture.py
+@@ -416,18 +416,23 @@ def safe_text_dupfile(f, mode, default_encoding="UTF8"):
+             return f
+     else:
+         newfd = os.dup(fd)
+-        if "b" not in mode:
+-            mode += "b"
+-        f = os.fdopen(newfd, mode, 0)  # no buffering
+-    return EncodedFile(f, encoding or default_encoding)
++        # The underlying file is opened in binary mode so that we can write
++        # encoded bytes to it, but the mode advertised to callers must not
++        # contain "b" because EncodedFile is a text stream (#5262).
++        binary_mode = mode
++        if "b" not in binary_mode:
++            binary_mode += "b"
++        f = os.fdopen(newfd, binary_mode, 0)  # no buffering
++    return EncodedFile(f, encoding or default_encoding, mode)
+ 
+ 
+ class EncodedFile(object):
+     errors = "strict"  # possibly needed by py3 code (issue555)
+ 
+-    def __init__(self, buffer, encoding):
++    def __init__(self, buffer, encoding, mode=None):
+         self.buffer = buffer
+         self.encoding = encoding
++        self._mode = mode
+ 
+     def write(self, obj):
+         if isinstance(obj, six.text_type):
+@@ -447,6 +452,17 @@ class EncodedFile(object):
+         """Ensure that file.name is a string."""
+         return repr(self.buffer)
+ 
++    @property
++    def mode(self):
++        """The mode of the underlying buffer, without the binary flag.
++
++        EncodedFile is a text stream, so "b" must not be advertised here
++        (otherwise third party code writes bytes, see #5262).
++        """
++        if self._mode is not None:
++            return self._mode.replace("b", "")
++        return None
++
+     def __getattr__(self, name):
+         return getattr(object.__getattribute__(self, "buffer"), name)
+ 
+diff --git a/testing/test_capture.py b/testing/test_capture.py
+index 5d80eb6..56c3282 100644
+--- a/testing/test_capture.py
++++ b/testing/test_capture.py
+@@ -952,6 +952,45 @@ def test_dupfile_on_textio():
+     assert not hasattr(f, "name")
+ 
+ 
++@pytest.mark.parametrize("mode", ["wb", "wb+"])
++def test_dupfile_mode_has_no_binary_flag(tmpfile, mode):
++    """EncodedFile is a text stream, so its mode must not contain "b" (#5262).
++
++    Third party code (e.g. youtube-dl) inspects ``out.mode`` to decide whether
++    to write ``bytes`` or ``str``; advertising the underlying binary mode made
++    such code write ``bytes`` and fail with a ``TypeError``.
++    """
++    nf = capture.safe_text_dupfile(tmpfile, mode)
++    try:
++        assert isinstance(nf.mode, str)
++        assert "b" not in nf.mode
++        # it is still usable as a text stream, and the encoded data lands in
++        # the (binary) underlying buffer.
++        nf.write("hello")
++        nf.flush()
++        tmpfile.seek(0)
++        assert tmpfile.read() == b"hello"
++    finally:
++        nf.close()
++
++
++def test_captured_stdout_mode_has_no_binary_flag(testdir):
++    """The captured ``sys.stdout`` must not advertise a binary mode (#5262)."""
++    testdir.makepyfile(
++        test_mode="""
++        import sys
++
++        def test_mode():
++            mode = sys.stdout.mode
++            assert "b" not in mode
++            # youtube-dl style decision: text stream -> write str.
++            sys.stdout.write("captured text\\n")
++        """
++    )
++    result = testdir.runpytest()
++    result.stdout.fnmatch_lines(["*1 passed*"])
++
++
+ @contextlib.contextmanager
+ def lsof_check():
+     pid = os.getpid()

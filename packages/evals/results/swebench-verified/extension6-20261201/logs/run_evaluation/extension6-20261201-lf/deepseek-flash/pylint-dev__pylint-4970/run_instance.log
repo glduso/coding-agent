@@ -1,0 +1,120 @@
+2026-12-01 20:59:47,849 - INFO - Creating container for pylint-dev__pylint-4970...
+2026-12-01 20:59:47,878 - INFO - Container for pylint-dev__pylint-4970 created: 106bcded521db22bbe8e4a62d5bb4a7b35cd9129e18ba98c0c2eb1167b2cef60
+2026-12-01 20:59:47,974 - INFO - Container for pylint-dev__pylint-4970 started: 106bcded521db22bbe8e4a62d5bb4a7b35cd9129e18ba98c0c2eb1167b2cef60
+2026-12-01 20:59:47,975 - INFO - Intermediate patch for pylint-dev__pylint-4970 written to logs\run_evaluation\extension6-20261201-lf\deepseek-flash\pylint-dev__pylint-4970\patch.diff, now applying to container...
+2026-12-01 20:59:48,071 - INFO - >>>>> Applied Patch:
+Checking patch pylint/checkers/similar.py...
+Checking patch tests/checkers/unittest_similar.py...
+Applied patch pylint/checkers/similar.py cleanly.
+Applied patch tests/checkers/unittest_similar.py cleanly.
+
+2026-12-01 20:59:48,370 - INFO - Git diff before:
+diff --git a/pylint/checkers/similar.py b/pylint/checkers/similar.py
+index c65b1c89..8d36ebbd 100644
+--- a/pylint/checkers/similar.py
++++ b/pylint/checkers/similar.py
+@@ -471,6 +471,9 @@ class Similar:
+         Last regroups all successive couples in a bigger one. It allows to take into account common chunk of lines that have more
+         than the minimal number of successive lines required.
+         """
++        if self.min_lines <= 0:
++            return
++
+         hash_to_index_1: HashToIndex_T
+         hash_to_index_2: HashToIndex_T
+         index_to_lines_1: IndexToLines_T
+@@ -830,6 +833,10 @@ class SimilarChecker(BaseChecker, Similar, MapReduceMixin):
+ 
+     def close(self):
+         """compute and display similarities on closing (i.e. end of parsing)"""
++        if self.min_lines <= 0:
++            # A non-positive value disables the duplicate code check entirely.
++            return
++
+         total = sum(len(lineset) for lineset in self.linesets)
+         duplicated = 0
+         stats = self.stats
+diff --git a/tests/checkers/unittest_similar.py b/tests/checkers/unittest_similar.py
+index 4ddf2029..0c09163e 100644
+--- a/tests/checkers/unittest_similar.py
++++ b/tests/checkers/unittest_similar.py
+@@ -502,3 +502,42 @@ def test_get_map_data() -> None:
+         # There doesn't seem to be a faster way of doing this, yet.
+         lines = (linespec.text for linespec in lineset_obj.stripped_lines)
+         assert tuple(expected_lines) == tuple(lines)
++
++
++def test_set_duplicate_lines_to_zero() -> None:
++    """Setting min-similarity-lines to 0 disables the duplicate code check."""
++    output = StringIO()
++    with redirect_stdout(output), pytest.raises(SystemExit) as ex:
++        similar.Run(["--duplicates=0", SIMILAR1, SIMILAR2])
++    assert ex.value.code == 0
++    assert (
++        output.getvalue().strip()
++        == """
++TOTAL lines=62 duplicates=0 percent=0.00
++""".strip()
++    )
++
++
++def test_min_similarity_lines_zero_creates_no_duplicate_code_message() -> None:
++    """A min-similarity-lines of 0 should not emit any R0801 message."""
++    linter = PyLinter(reporter=Reporter())
++    sim = similar.SimilarChecker(linter)
++    linter.register_checker(sim)
++    sim.set_option("min-similarity-lines", 0)
++    assert sim.min_lines == 0
++
++    # The similarity computation is fully skipped when min_lines is not positive.
++    linter.open()
++    sim.open()
++    for source_fname in (
++        str(INPUT / "similar_lines_a.py"),
++        str(INPUT / "similar_lines_b.py"),
++    ):
++        with open(source_fname, encoding="utf-8") as stream:
++            sim.append_stream(source_fname, stream)
++    sim.close()
++
++    duplicate_code_msgs = [
++        message for message in linter.reporter.messages if message.msg_id == "R0801"
++    ]
++    assert duplicate_code_msgs == []
+2026-12-01 20:59:48,371 - INFO - Eval script for pylint-dev__pylint-4970 written to logs\run_evaluation\extension6-20261201-lf\deepseek-flash\pylint-dev__pylint-4970\eval.sh; copying to container...
+2026-12-01 20:59:51,040 - INFO - Test runtime: 2.61 seconds
+2026-12-01 20:59:51,040 - INFO - Test output for pylint-dev__pylint-4970 written to logs\run_evaluation\extension6-20261201-lf\deepseek-flash\pylint-dev__pylint-4970\test_output.txt
+2026-12-01 20:59:51,081 - INFO - Git diff after:
+diff --git a/pylint/checkers/similar.py b/pylint/checkers/similar.py
+index c65b1c89..8d36ebbd 100644
+--- a/pylint/checkers/similar.py
++++ b/pylint/checkers/similar.py
+@@ -471,6 +471,9 @@ class Similar:
+         Last regroups all successive couples in a bigger one. It allows to take into account common chunk of lines that have more
+         than the minimal number of successive lines required.
+         """
++        if self.min_lines <= 0:
++            return
++
+         hash_to_index_1: HashToIndex_T
+         hash_to_index_2: HashToIndex_T
+         index_to_lines_1: IndexToLines_T
+@@ -830,6 +833,10 @@ class SimilarChecker(BaseChecker, Similar, MapReduceMixin):
+ 
+     def close(self):
+         """compute and display similarities on closing (i.e. end of parsing)"""
++        if self.min_lines <= 0:
++            # A non-positive value disables the duplicate code check entirely.
++            return
++
+         total = sum(len(lineset) for lineset in self.linesets)
+         duplicated = 0
+         stats = self.stats
+2026-12-01 20:59:51,081 - INFO - Git diff changed after running eval script
+2026-12-01 20:59:51,081 - INFO - Grading answer for pylint-dev__pylint-4970...
+2026-12-01 20:59:51,098 - INFO - report: {'pylint-dev__pylint-4970': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['tests/checkers/unittest_similar.py::test_set_duplicate_lines_to_zero']}, 'PASS_TO_PASS': {'success': ['tests/checkers/unittest_similar.py::test_ignore_comments', 'tests/checkers/unittest_similar.py::test_ignore_docstrings', 'tests/checkers/unittest_similar.py::test_ignore_imports', 'tests/checkers/unittest_similar.py::test_multiline_imports', 'tests/checkers/unittest_similar.py::test_ignore_multiline_imports', 'tests/checkers/unittest_similar.py::test_ignore_signatures_fail', 'tests/checkers/unittest_similar.py::test_ignore_signatures_pass', 'tests/checkers/unittest_similar.py::test_ignore_signatures_class_methods_fail', 'tests/checkers/unittest_similar.py::test_ignore_signatures_class_methods_pass', 'tests/checkers/unittest_similar.py::test_ignore_signatures_empty_functions_fail', 'tests/checkers/unittest_similar.py::test_ignore_signatures_empty_functions_pass', 'tests/checkers/unittest_similar.py::test_no_hide_code_with_imports', 'tests/checkers/unittest_similar.py::test_ignore_nothing', 'tests/checkers/unittest_similar.py::test_lines_without_meaningful_content_do_not_trigger_similarity', 'tests/checkers/unittest_similar.py::test_help', 'tests/checkers/unittest_similar.py::test_no_args', 'tests/checkers/unittest_similar.py::test_get_map_data'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for pylint-dev__pylint-4970: resolved: False
+2026-12-01 20:59:51,098 - INFO - Attempting to stop container sweb.eval.pylint-dev__pylint-4970.extension6-20261201-lf...
+2026-12-01 21:00:06,353 - INFO - Container sweb.eval.pylint-dev__pylint-4970.extension6-20261201-lf stopped successfully.
+2026-12-01 21:00:06,353 - INFO - Attempting to remove container sweb.eval.pylint-dev__pylint-4970.extension6-20261201-lf...
+2026-12-01 21:00:06,422 - INFO - Container sweb.eval.pylint-dev__pylint-4970.extension6-20261201-lf removed successfully.

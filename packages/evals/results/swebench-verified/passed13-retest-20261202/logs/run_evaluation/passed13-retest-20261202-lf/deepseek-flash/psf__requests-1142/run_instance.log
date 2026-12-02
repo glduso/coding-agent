@@ -1,0 +1,69 @@
+2026-12-02 10:31:17,392 - INFO - Creating container for psf__requests-1142...
+2026-12-02 10:31:17,416 - INFO - Container for psf__requests-1142 created: a4894ad581bdcd730220df31a337ebcb7fdbbdc01fd17304c83010ef1cc7b41e
+2026-12-02 10:31:17,532 - INFO - Container for psf__requests-1142 started: a4894ad581bdcd730220df31a337ebcb7fdbbdc01fd17304c83010ef1cc7b41e
+2026-12-02 10:31:17,533 - INFO - Intermediate patch for psf__requests-1142 written to logs\run_evaluation\passed13-retest-20261202-lf\deepseek-flash\psf__requests-1142\patch.diff, now applying to container...
+2026-12-02 10:31:17,620 - INFO - >>>>> Applied Patch:
+Checking patch requests/models.py...
+Checking patch test_requests.py...
+Applied patch requests/models.py cleanly.
+Applied patch test_requests.py cleanly.
+
+2026-12-02 10:31:17,687 - INFO - Git diff before:
+diff --git a/requests/models.py b/requests/models.py
+index 9926045..0c99e5d 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -386,7 +386,6 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+         self.body = body
+ 
+     def prepare_content_length(self, body):
+-        self.headers['Content-Length'] = '0'
+         if hasattr(body, 'seek') and hasattr(body, 'tell'):
+             body.seek(0, 2)
+             self.headers['Content-Length'] = str(body.tell())
+diff --git a/test_requests.py b/test_requests.py
+index c974e98..a97c910 100644
+--- a/test_requests.py
++++ b/test_requests.py
+@@ -63,6 +63,17 @@ class RequestsTestCase(unittest.TestCase):
+ 
+         self.assertEqual(request.path_url, "/get/test%20case")
+ 
++    def test_GET_does_not_set_content_length(self):
++        # A bodyless request must not gain a Content-Length header, since
++        # servers may reject (e.g. with 503) requests that carry one.
++        request = requests.Request('GET', 'http://example.com/').prepare()
++        self.assertNotIn('Content-Length', request.headers)
++
++    def test_POST_sets_content_length_from_body(self):
++        request = requests.Request('POST', 'http://example.com/',
++            data={'life': '42'}).prepare()
++        self.assertEqual(request.headers['Content-Length'], str(len(request.body)))
++
+     def test_params_are_added_before_fragment(self):
+         request = requests.Request('GET',
+             "http://example.com/path#fragment", params={"a": "b"}).prepare()
+2026-12-02 10:31:17,687 - INFO - Eval script for psf__requests-1142 written to logs\run_evaluation\passed13-retest-20261202-lf\deepseek-flash\psf__requests-1142\eval.sh; copying to container...
+2026-12-02 10:31:19,716 - INFO - Test runtime: 1.98 seconds
+2026-12-02 10:31:19,716 - INFO - Test output for psf__requests-1142 written to logs\run_evaluation\passed13-retest-20261202-lf\deepseek-flash\psf__requests-1142\test_output.txt
+2026-12-02 10:31:19,747 - INFO - Git diff after:
+diff --git a/requests/models.py b/requests/models.py
+index 9926045..0c99e5d 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -386,7 +386,6 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+         self.body = body
+ 
+     def prepare_content_length(self, body):
+-        self.headers['Content-Length'] = '0'
+         if hasattr(body, 'seek') and hasattr(body, 'tell'):
+             body.seek(0, 2)
+             self.headers['Content-Length'] = str(body.tell())
+2026-12-02 10:31:19,747 - INFO - Git diff changed after running eval script
+2026-12-02 10:31:19,747 - INFO - Grading answer for psf__requests-1142...
+2026-12-02 10:31:19,758 - INFO - report: {'psf__requests-1142': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['test_requests.py::RequestsTestCase::test_no_content_length'], 'failure': []}, 'PASS_TO_PASS': {'success': ['test_requests.py::RequestsTestCase::test_basic_building', 'test_requests.py::RequestsTestCase::test_entry_points', 'test_requests.py::RequestsTestCase::test_invalid_url', 'test_requests.py::RequestsTestCase::test_params_are_added_before_fragment', 'test_requests.py::RequestsTestCase::test_path_is_not_double_encoded'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for psf__requests-1142: resolved: True
+2026-12-02 10:31:19,759 - INFO - Attempting to stop container sweb.eval.psf__requests-1142.passed13-retest-20261202-lf...
+2026-12-02 10:31:35,022 - INFO - Container sweb.eval.psf__requests-1142.passed13-retest-20261202-lf stopped successfully.
+2026-12-02 10:31:35,022 - INFO - Attempting to remove container sweb.eval.psf__requests-1142.passed13-retest-20261202-lf...
+2026-12-02 10:31:35,072 - INFO - Container sweb.eval.psf__requests-1142.passed13-retest-20261202-lf removed successfully.

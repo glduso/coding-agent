@@ -1,0 +1,70 @@
+diff --git a/CHANGES.rst b/CHANGES.rst
+index 498d5e5..2dfc015 100644
+--- a/CHANGES.rst
++++ b/CHANGES.rst
+@@ -35,6 +35,8 @@ Unreleased
+ -   Ensure subdomains are applied with nested blueprints. :issue:`4834`
+ -   ``config.from_file`` can use ``text=False`` to indicate that the parser wants a
+     binary file instead. :issue:`4989`
++-   A blueprint name must not be empty, otherwise a ``ValueError`` is raised.
++    :issue:`5013`
+ 
+ 
+ Version 2.2.4
+diff --git a/src/flask/blueprints.py b/src/flask/blueprints.py
+index eb50585..8140da0 100644
+--- a/src/flask/blueprints.py
++++ b/src/flask/blueprints.py
+@@ -131,7 +131,7 @@ class Blueprint(Scaffold):
+     See :doc:`/blueprints` for more information.
+ 
+     :param name: The name of the blueprint. Will be prepended to each
+-        endpoint name.
++        endpoint name. Cannot be empty.
+     :param import_name: The name of the blueprint package, usually
+         ``__name__``. This helps locate the ``root_path`` for the
+         blueprint.
+@@ -190,6 +190,9 @@ class Blueprint(Scaffold):
+             root_path=root_path,
+         )
+ 
++        if not name:
++            raise ValueError("'name' may not be empty.")
++
+         if "." in name:
+             raise ValueError("'name' may not contain a dot '.' character.")
+ 
+@@ -296,6 +299,10 @@ class Blueprint(Scaffold):
+         """
+         name_prefix = options.get("name_prefix", "")
+         self_name = options.get("name", self.name)
++
++        if not self_name:
++            raise ValueError("'name' may not be empty.")
++
+         name = f"{name_prefix}.{self_name}".lstrip(".")
+ 
+         if name in app.blueprints:
+diff --git a/tests/test_blueprints.py b/tests/test_blueprints.py
+index d46b769..2719243 100644
+--- a/tests/test_blueprints.py
++++ b/tests/test_blueprints.py
+@@ -256,6 +256,18 @@ def test_dotted_name_not_allowed(app, client):
+         flask.Blueprint("app.ui", __name__)
+ 
+ 
++def test_empty_name_not_allowed(app, client):
++    with pytest.raises(ValueError):
++        flask.Blueprint("", __name__)
++
++
++def test_empty_name_register_option_not_allowed(app, client):
++    bp = flask.Blueprint("bp", __name__)
++
++    with pytest.raises(ValueError):
++        app.register_blueprint(bp, name="")
++
++
+ def test_dotted_names_from_app(app, client):
+     test = flask.Blueprint("test", __name__)
+ 

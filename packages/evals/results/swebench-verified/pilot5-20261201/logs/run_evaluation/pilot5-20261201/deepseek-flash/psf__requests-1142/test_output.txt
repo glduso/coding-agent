@@ -1,0 +1,94 @@
+/eval.sh: line 2: set: pipefail: invalid option name
++ source $'/opt/miniconda3/bin/activate\r'
+/eval.sh: line 3: /opt/miniconda3/bin/activate: No such file or directory
++ conda activate $'testbed\r'
+
+CondaError: Run 'conda init' before 'conda activate'
+
++ cd $'/testbed\r'
+/eval.sh: line 5: cd: $'/testbed\r': No such file or directory
++ git config --global --add safe.directory $'/testbed\r'
++ cd $'/testbed\r'
+/eval.sh: line 7: cd: $'/testbed\r': No such file or directory
++ git $'status\r'
+git: 'status' is not a git command. See 'git --help'.
+
+The most similar command is
+	status
++ git $'show\r'
+git: 'show' is not a git command. See 'git --help'.
+
+The most similar command is
+	show
++ git -c core.fileMode=false diff $'22623bd8c265b78b161542663ee980738441c307\r'
+fatal: ambiguous argument '22623bd8c265b78b161542663ee980738441c307?': unknown revision or path not in the working tree.
+Use '--' to separate paths from revisions, like this:
+'git <command> [<revision>...] -- [<file>...]'
++ source $'/opt/miniconda3/bin/activate\r'
+/eval.sh: line 11: /opt/miniconda3/bin/activate: No such file or directory
++ conda activate $'testbed\r'
+
+CondaError: Run 'conda init' before 'conda activate'
+
++ python -m pip install $'.\r'
+Processing /testbed
+  Preparing metadata (setup.py): started
+  Preparing metadata (setup.py): finished with status 'error'
+  error: subprocess-exited-with-error
+  
+  × python setup.py egg_info did not run successfully.
+  │ exit code: 1
+  ╰─> [20 lines of output]
+      Traceback (most recent call last):
+        File "<string>", line 2, in <module>
+        File "<pip-setuptools-caller>", line 34, in <module>
+        File "/testbed/setup.py", line 6, in <module>
+          import requests
+        File "/testbed/requests/__init__.py", line 52, in <module>
+          from . import utils
+        File "/testbed/requests/utils.py", line 23, in <module>
+          from .compat import parse_http_list as _parse_list_header
+        File "/testbed/requests/compat.py", line 7, in <module>
+          from .packages import charade as chardet
+        File "/testbed/requests/packages/__init__.py", line 3, in <module>
+          from . import urllib3
+        File "/testbed/requests/packages/urllib3/__init__.py", line 24, in <module>
+          from .poolmanager import PoolManager, ProxyManager, proxy_from_url
+        File "/testbed/requests/packages/urllib3/poolmanager.py", line 9, in <module>
+          from ._collections import RecentlyUsedContainer
+        File "/testbed/requests/packages/urllib3/_collections.py", line 7, in <module>
+          from collections import MutableMapping
+      ImportError: cannot import name 'MutableMapping' from 'collections' (/opt/miniconda3/lib/python3.11/collections/__init__.py)
+      [end of output]
+  
+  note: This error originates from a subprocess, and is likely not a problem with pip.
+error: metadata-generation-failed
+
+× Encountered error while generating package metadata.
+╰─> See above for output.
+
+note: This is an issue with the package mentioned above, not pip.
+hint: See above for details.
++ git checkout 22623bd8c265b78b161542663ee980738441c307 $'test_requests.py\r'
+error: pathspec 'test_requests.py?' did not match any file(s) known to git
++ git apply -v -
+Checking patch test_requests.py...
+error: while searching for:
+        assert pr.body == 'life=42'?
+?
+?
+    def test_path_is_not_double_encoded(self):?
+        request = requests.Request('GET', "http://0.0.0.0/get/test case").prepare()?
+?
+
+error: patch failed: test_requests.py:58
+error: test_requests.py: patch does not apply
++ : '>>>>> Start Test Output'
++ pytest -rA $'test_requests.py\r'
+/eval.sh: line 36: pytest: command not found
++ SWEBENCH_TEST_EXIT_CODE=$'127\r'
++ : '>>>>> End Test Output'
+>>>>> Test Exit Code: 127
++ echo '>>>>> Test Exit Code: 127'
++ git checkout 22623bd8c265b78b161542663ee980738441c307 $'test_requests.py\r'
+error: pathspec 'test_requests.py?' did not match any file(s) known to git

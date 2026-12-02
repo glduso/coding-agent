@@ -1,0 +1,67 @@
+diff --git a/seaborn/_core/plot.py b/seaborn/_core/plot.py
+index 4f0290a..713e324 100644
+--- a/seaborn/_core/plot.py
++++ b/seaborn/_core/plot.py
+@@ -1631,11 +1631,17 @@ class Plotter:
+             ax = sub["ax"]
+             for axis in "xy":
+                 axis_key = sub[axis]
++                axis_obj = getattr(ax, f"{axis}axis")
++
++                # Axes for categorical scales get extended by +/- 0.5 and should
++                # not show a grid; if on the y axis, they are inverted
++                scale = self._scales.get(axis_key)
++                cat_scale = getattr(scale, "_units_seed", None) is not None
+ 
+                 # Axis limits
+-                if axis_key in p._limits:
+-                    convert_units = getattr(ax, f"{axis}axis").convert_units
+-                    a, b = p._limits[axis_key]
++                if axis_key in p._limits or cat_scale:
++                    convert_units = axis_obj.convert_units
++                    a, b = p._limits.get(axis_key) or (None, None)
+                     lo = a if a is None else convert_units(a)
+                     hi = b if b is None else convert_units(b)
+                     if isinstance(a, str):
+@@ -1644,6 +1650,11 @@ class Plotter:
+                         hi = cast(float, hi) + 0.5
+                     ax.set(**{f"{axis}lim": (lo, hi)})
+ 
++                if cat_scale:
++                    ax.grid(False, axis=axis)
++                    if axis == "y":
++                        ax.invert_yaxis()
++
+         engine_default = None if p._target is not None else "tight"
+         layout_engine = p._layout_spec.get("engine", engine_default)
+         set_layout_engine(self._figure, layout_engine)
+diff --git a/seaborn/_core/scales.py b/seaborn/_core/scales.py
+index bbd71ec..25aeb6f 100644
+--- a/seaborn/_core/scales.py
++++ b/seaborn/_core/scales.py
+@@ -60,12 +60,14 @@ class Scale:
+     _matplotlib_scale: ScaleBase
+     _spacer: staticmethod
+     _legend: tuple[list[str], list[Any]] | None
++    _units_seed: list[Any] | None
+ 
+     def __post_init__(self):
+ 
+         self._tick_params = None
+         self._label_params = None
+         self._legend = None
++        self._units_seed = None
+ 
+     def tick(self):
+         raise NotImplementedError()
+@@ -161,6 +163,10 @@ class Nominal(Scale):
+ 
+         units_seed = categorical_order(data, new.order)
+ 
++        # Record the units defining the category order so that other parts of
++        # the code (e.g. the Plotter) can identify categorical axes and their range
++        new._units_seed = units_seed
++
+         # TODO move to Nominal._get_scale?
+         # TODO this needs some more complicated rethinking about how to pass
+         # a unit dictionary down to these methods, along with how much we want

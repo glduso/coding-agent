@@ -1,0 +1,56 @@
+diff --git a/xarray/core/weighted.py b/xarray/core/weighted.py
+index 996d2e4..55c8715 100644
+--- a/xarray/core/weighted.py
++++ b/xarray/core/weighted.py
+@@ -129,6 +129,13 @@ class Weighted:
+         if skipna or (skipna is None and da.dtype.kind in "cfO"):
+             da = da.fillna(0.0)
+ 
++        # `dot` does not implement dtype promotion for boolean weights: the
++        # product of two boolean arrays stays boolean, so the sum of weights
++        # would be ``True`` instead of the number of valid weights.
++        # convert boolean (and other non-float) weights to float to avoid this.
++        if weights.dtype.kind != "f":
++            weights = weights.astype(float)
++
+         # `dot` does not broadcast arrays, so this avoids creating a large
+         # DataArray (if `weights` has additional dimensions)
+         # maybe add fasttrack (`(da * weights).sum(dims=dim, skipna=skipna)`)
+diff --git a/xarray/tests/test_weighted.py b/xarray/tests/test_weighted.py
+index 2453121..4e21edc 100644
+--- a/xarray/tests/test_weighted.py
++++ b/xarray/tests/test_weighted.py
+@@ -297,6 +297,33 @@ def test_weighted_operations_keep_attr(operation, as_dataset, keep_attrs):
+     assert not result.attrs
+ 
+ 
++@pytest.mark.parametrize("operation", ("sum_of_weights", "sum", "mean"))
++@pytest.mark.parametrize("as_dataset", (True, False))
++def test_weighted_boolean_weights(operation, as_dataset):
++    # GH #4075
++    # boolean weights must not be summed as booleans, else the sum of the
++    # weights is ``True`` instead of the number of non-zero weights.
++
++    data = DataArray([1.0, 1.0, 1.0])
++    weights = DataArray(np.array([1, 1, 0], dtype=bool))
++
++    if as_dataset:
++        data = data.to_dataset(name="data")
++
++    result = getattr(data.weighted(weights), operation)()
++    int_result = getattr(data.weighted(weights.astype(int)), operation)()
++
++    assert_allclose(int_result, result)
++
++    if as_dataset:
++        result = result.data
++
++    if operation == "mean":
++        assert_allclose(result, DataArray(1.0))
++    else:
++        assert_allclose(result, DataArray(2.0))
++
++
+ @pytest.mark.xfail(reason="xr.Dataset.map does not copy attrs of DataArrays GH: 3595")
+ @pytest.mark.parametrize("operation", ("sum", "mean"))
+ def test_weighted_operations_keep_attr_da_in_ds(operation):

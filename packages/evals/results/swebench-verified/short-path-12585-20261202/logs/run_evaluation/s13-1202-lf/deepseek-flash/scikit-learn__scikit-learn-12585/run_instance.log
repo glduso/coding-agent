@@ -1,0 +1,147 @@
+2026-12-02 10:56:42,070 - INFO - Creating container for scikit-learn__scikit-learn-12585...
+2026-12-02 10:56:42,128 - INFO - Container for scikit-learn__scikit-learn-12585 created: 2fa1e1e01f71e3357264f95a6a6486a69432ba427ea30ae571caeab58cc6c63c
+2026-12-02 10:56:42,231 - INFO - Container for scikit-learn__scikit-learn-12585 started: 2fa1e1e01f71e3357264f95a6a6486a69432ba427ea30ae571caeab58cc6c63c
+2026-12-02 10:56:42,232 - INFO - Intermediate patch for scikit-learn__scikit-learn-12585 written to logs\run_evaluation\s13-1202-lf\deepseek-flash\scikit-learn__scikit-learn-12585\patch.diff, now applying to container...
+2026-12-02 10:56:42,322 - INFO - >>>>> Applied Patch:
+Checking patch sklearn/__check_build/__pycache__/setup.cpython-36.pyc...
+Checking patch sklearn/__pycache__/__init__.cpython-36.pyc...
+Checking patch sklearn/__pycache__/_config.cpython-36.pyc...
+Checking patch sklearn/__pycache__/setup.cpython-36.pyc...
+Checking patch sklearn/_build_utils/__pycache__/__init__.cpython-36.pyc...
+Checking patch sklearn/base.py...
+Checking patch sklearn/cluster/__pycache__/setup.cpython-36.pyc...
+Checking patch sklearn/datasets/__pycache__/setup.cpython-36.pyc...
+Checking patch sklearn/decomposition/__pycache__/setup.cpython-36.pyc...
+Checking patch sklearn/ensemble/__pycache__/setup.cpython-36.pyc...
+Checking patch sklearn/externals/__pycache__/setup.cpython-36.pyc...
+Checking patch sklearn/feature_extraction/__pycache__/setup.cpython-36.pyc...
+Checking patch sklearn/linear_model/__pycache__/setup.cpython-36.pyc...
+Checking patch sklearn/manifold/__pycache__/setup.cpython-36.pyc...
+Checking patch sklearn/metrics/__pycache__/setup.cpython-36.pyc...
+Checking patch sklearn/metrics/cluster/__pycache__/setup.cpython-36.pyc...
+Checking patch sklearn/neighbors/__pycache__/setup.cpython-36.pyc...
+Checking patch sklearn/preprocessing/__pycache__/setup.cpython-36.pyc...
+Checking patch sklearn/svm/__pycache__/setup.cpython-36.pyc...
+Checking patch sklearn/tests/test_base.py...
+Checking patch sklearn/tree/__pycache__/setup.cpython-36.pyc...
+Checking patch sklearn/utils/__pycache__/setup.cpython-36.pyc...
+Applied patch sklearn/__check_build/__pycache__/setup.cpython-36.pyc cleanly.
+Applied patch sklearn/__pycache__/__init__.cpython-36.pyc cleanly.
+Applied patch sklearn/__pycache__/_config.cpython-36.pyc cleanly.
+Applied patch sklearn/__pycache__/setup.cpython-36.pyc cleanly.
+Applied patch sklearn/_build_utils/__pycache__/__init__.cpython-36.pyc cleanly.
+Applied patch sklearn/base.py cleanly.
+Applied patch sklearn/cluster/__pycache__/setup.cpython-36.pyc cleanly.
+Applied patch sklearn/datasets/__pycache__/setup.cpython-36.pyc cleanly.
+Applied patch sklearn/decomposition/__pycache__/setup.cpython-36.pyc cleanly.
+Applied patch sklearn/ensemble/__pycache__/setup.cpython-36.pyc cleanly.
+Applied patch sklearn/externals/__pycache__/setup.cpython-36.pyc cleanly.
+Applied patch sklearn/feature_extraction/__pycache__/setup.cpython-36.pyc cleanly.
+Applied patch sklearn/linear_model/__pycache__/setup.cpython-36.pyc cleanly.
+Applied patch sklearn/manifold/__pycache__/setup.cpython-36.pyc cleanly.
+Applied patch sklearn/metrics/__pycache__/setup.cpython-36.pyc cleanly.
+Applied patch sklearn/metrics/cluster/__pycache__/setup.cpython-36.pyc cleanly.
+Applied patch sklearn/neighbors/__pycache__/setup.cpython-36.pyc cleanly.
+Applied patch sklearn/preprocessing/__pycache__/setup.cpython-36.pyc cleanly.
+Applied patch sklearn/svm/__pycache__/setup.cpython-36.pyc cleanly.
+Applied patch sklearn/tests/test_base.py cleanly.
+Applied patch sklearn/tree/__pycache__/setup.cpython-36.pyc cleanly.
+Applied patch sklearn/utils/__pycache__/setup.cpython-36.pyc cleanly.
+
+2026-12-02 10:56:42,637 - INFO - Git diff before:
+diff --git a/sklearn/base.py b/sklearn/base.py
+index 56ffb18bf..327d99a70 100644
+--- a/sklearn/base.py
++++ b/sklearn/base.py
+@@ -37,7 +37,10 @@ def clone(estimator, safe=True):
+     Parameters
+     ----------
+     estimator : estimator object, or list, tuple or set of objects
+-        The estimator or group of estimators to be cloned
++        The estimator or group of estimators to be cloned. Estimator classes
++        (i.e. the class objects themselves, not instances) are treated as
++        non-estimators: they are returned by a deep copy, which preserves the
++        class object.
+ 
+     safe : boolean, optional
+         If safe is false, clone will fall back to a deep copy on objects
+@@ -48,7 +51,7 @@ def clone(estimator, safe=True):
+     # XXX: not handling dictionaries
+     if estimator_type in (list, tuple, set, frozenset):
+         return estimator_type([clone(e, safe=safe) for e in estimator])
+-    elif not hasattr(estimator, 'get_params'):
++    elif not hasattr(estimator, 'get_params') or isinstance(estimator, type):
+         if not safe:
+             return copy.deepcopy(estimator)
+         else:
+diff --git a/sklearn/tests/test_base.py b/sklearn/tests/test_base.py
+index ebcb38925..78d657cca 100644
+--- a/sklearn/tests/test_base.py
++++ b/sklearn/tests/test_base.py
+@@ -167,6 +167,29 @@ def test_clone_sparse_matrices():
+         assert_array_equal(clf.empty.toarray(), clf_cloned.empty.toarray())
+ 
+ 
++def test_clone_with_estimator_class():
++    # Test that classes are handled properly when passed as parameters to
++    # an estimator. Classes that implement get_params should be handled as
++    # classes and not as estimator instances.
++    # See https://github.com/scikit-learn/scikit-learn/issues/12449
++    class MyEstimator2(BaseEstimator):
++        def __init__(self, base_estimator):
++            self.base_estimator = base_estimator
++            super(MyEstimator2, self).__init__()
++
++    est = MyEstimator2(T)
++    est_cloned = clone(est)
++    assert est.base_estimator is T
++    assert est_cloned.base_estimator is T
++
++    # the estimator class itself is not an estimator instance
++    assert_raises(TypeError, clone, T)
++
++    # also check the original example from the issue report
++    from sklearn.preprocessing import StandardScaler
++    clone(StandardScaler(with_mean=StandardScaler))
++
++
+ def test_repr():
+     # Smoke test the repr of the base estimator.
+     my_estimator = MyEstimator()
+2026-12-02 10:56:42,637 - INFO - Eval script for scikit-learn__scikit-learn-12585 written to logs\run_evaluation\s13-1202-lf\deepseek-flash\scikit-learn__scikit-learn-12585\eval.sh; copying to container...
+2026-12-02 10:56:45,170 - INFO - Test runtime: 2.49 seconds
+2026-12-02 10:56:45,171 - INFO - Test output for scikit-learn__scikit-learn-12585 written to logs\run_evaluation\s13-1202-lf\deepseek-flash\scikit-learn__scikit-learn-12585\test_output.txt
+2026-12-02 10:56:45,201 - INFO - Git diff after:
+diff --git a/sklearn/base.py b/sklearn/base.py
+index 56ffb18bf..327d99a70 100644
+--- a/sklearn/base.py
++++ b/sklearn/base.py
+@@ -37,7 +37,10 @@ def clone(estimator, safe=True):
+     Parameters
+     ----------
+     estimator : estimator object, or list, tuple or set of objects
+-        The estimator or group of estimators to be cloned
++        The estimator or group of estimators to be cloned. Estimator classes
++        (i.e. the class objects themselves, not instances) are treated as
++        non-estimators: they are returned by a deep copy, which preserves the
++        class object.
+ 
+     safe : boolean, optional
+         If safe is false, clone will fall back to a deep copy on objects
+@@ -48,7 +51,7 @@ def clone(estimator, safe=True):
+     # XXX: not handling dictionaries
+     if estimator_type in (list, tuple, set, frozenset):
+         return estimator_type([clone(e, safe=safe) for e in estimator])
+-    elif not hasattr(estimator, 'get_params'):
++    elif not hasattr(estimator, 'get_params') or isinstance(estimator, type):
+         if not safe:
+             return copy.deepcopy(estimator)
+         else:
+2026-12-02 10:56:45,201 - INFO - Git diff changed after running eval script
+2026-12-02 10:56:45,201 - INFO - Grading answer for scikit-learn__scikit-learn-12585...
+2026-12-02 10:56:45,210 - INFO - report: {'scikit-learn__scikit-learn-12585': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['sklearn/tests/test_base.py::test_clone_estimator_types'], 'failure': []}, 'PASS_TO_PASS': {'success': ['sklearn/tests/test_base.py::test_clone', 'sklearn/tests/test_base.py::test_clone_2', 'sklearn/tests/test_base.py::test_clone_buggy', 'sklearn/tests/test_base.py::test_clone_empty_array', 'sklearn/tests/test_base.py::test_clone_nan', 'sklearn/tests/test_base.py::test_clone_sparse_matrices', 'sklearn/tests/test_base.py::test_repr', 'sklearn/tests/test_base.py::test_str', 'sklearn/tests/test_base.py::test_get_params', 'sklearn/tests/test_base.py::test_is_classifier', 'sklearn/tests/test_base.py::test_set_params', 'sklearn/tests/test_base.py::test_set_params_passes_all_parameters', 'sklearn/tests/test_base.py::test_set_params_updates_valid_params', 'sklearn/tests/test_base.py::test_score_sample_weight', 'sklearn/tests/test_base.py::test_clone_pandas_dataframe', 'sklearn/tests/test_base.py::test_pickle_version_warning_is_not_raised_with_matching_version', 'sklearn/tests/test_base.py::test_pickle_version_warning_is_issued_upon_different_version', 'sklearn/tests/test_base.py::test_pickle_version_warning_is_issued_when_no_version_info_in_pickle', 'sklearn/tests/test_base.py::test_pickle_version_no_warning_is_issued_with_non_sklearn_estimator', 'sklearn/tests/test_base.py::test_pickling_when_getstate_is_overwritten_by_mixin', 'sklearn/tests/test_base.py::test_pickling_when_getstate_is_overwritten_by_mixin_outside_of_sklearn', 'sklearn/tests/test_base.py::test_pickling_works_when_getstate_is_overwritten_in_the_child_class'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for scikit-learn__scikit-learn-12585: resolved: True
+2026-12-02 10:56:45,211 - INFO - Attempting to stop container sweb.eval.scikit-learn__scikit-learn-12585.s13-1202-lf...
+2026-12-02 10:57:00,446 - INFO - Container sweb.eval.scikit-learn__scikit-learn-12585.s13-1202-lf stopped successfully.
+2026-12-02 10:57:00,446 - INFO - Attempting to remove container sweb.eval.scikit-learn__scikit-learn-12585.s13-1202-lf...
+2026-12-02 10:57:00,513 - INFO - Container sweb.eval.scikit-learn__scikit-learn-12585.s13-1202-lf removed successfully.

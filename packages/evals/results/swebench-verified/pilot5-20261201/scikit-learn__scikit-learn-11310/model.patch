@@ -1,0 +1,75 @@
+diff --git a/sklearn/model_selection/_search.py b/sklearn/model_selection/_search.py
+index 99d6096..5de7384 100644
+--- a/sklearn/model_selection/_search.py
++++ b/sklearn/model_selection/_search.py
+@@ -17,6 +17,7 @@ from collections import Mapping, namedtuple, defaultdict, Sequence, Iterable
+ from functools import partial, reduce
+ from itertools import product
+ import operator
++import time
+ import warnings
+ 
+ import numpy as np
+@@ -766,10 +767,12 @@ class BaseSearchCV(six.with_metaclass(ABCMeta, BaseEstimator,
+         if self.refit:
+             self.best_estimator_ = clone(base_estimator).set_params(
+                 **self.best_params_)
++            refit_start_time = time.time()
+             if y is not None:
+                 self.best_estimator_.fit(X, y, **fit_params)
+             else:
+                 self.best_estimator_.fit(X, **fit_params)
++            self.refit_time_ = time.time() - refit_start_time
+ 
+         # Store the only scorer not as a dict for single metric evaluation
+         self.scorer_ = scorers if self.multimetric_ else scorers['score']
+@@ -1073,6 +1076,11 @@ class GridSearchCV(BaseSearchCV):
+         For multi-metric evaluation, this attribute holds the validated
+         ``scoring`` dict which maps the scorer key to the scorer callable.
+ 
++    refit_time_ : float
++        Seconds used for refitting the best model on the whole dataset.
++
++        This is present only if ``refit`` is not False.
++
+     n_splits_ : int
+         The number of cross-validation splits (folds/iterations).
+ 
+@@ -1384,6 +1392,11 @@ class RandomizedSearchCV(BaseSearchCV):
+         For multi-metric evaluation, this attribute holds the validated
+         ``scoring`` dict which maps the scorer key to the scorer callable.
+ 
++    refit_time_ : float
++        Seconds used for refitting the best model on the whole dataset.
++
++        This is present only if ``refit`` is not False.
++
+     n_splits_ : int
+         The number of cross-validation splits (folds/iterations).
+ 
+diff --git a/sklearn/model_selection/tests/test_search.py b/sklearn/model_selection/tests/test_search.py
+index f436c7b..21f3095 100644
+--- a/sklearn/model_selection/tests/test_search.py
++++ b/sklearn/model_selection/tests/test_search.py
+@@ -426,6 +426,21 @@ def test_trivial_cv_results_attr():
+     assert_true(hasattr(grid_search, "cv_results_"))
+ 
+ 
++def test_refit_time_():
++    # Test that the time spent refitting the best estimator is stored
++    clf = MockClassifier()
++    grid_search = GridSearchCV(clf, {'foo_param': [1, 2, 3]})
++    grid_search.fit(X, y)
++    assert_true(hasattr(grid_search, "refit_time_"))
++    assert_true(isinstance(grid_search.refit_time_, float))
++    assert_true(grid_search.refit_time_ >= 0.)
++
++    # The attribute is not available when refit is False
++    grid_search = GridSearchCV(clf, {'foo_param': [1, 2, 3]}, refit=False)
++    grid_search.fit(X, y)
++    assert_false(hasattr(grid_search, "refit_time_"))
++
++
+ def test_no_refit():
+     # Test that GSCV can be used for model selection alone without refitting
+     clf = MockClassifier()

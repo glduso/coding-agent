@@ -1,0 +1,1 @@
+class Solution { public:int longestConsecutive(vector<int>& nums){unordered_set<int>s(nums.begin(),nums.end());int best=0;for(int n:s){if(s.count(n-1))continue;int k=n;while(s.count(k))k++;best=max(best,k-n);}return best;}};

@@ -1,0 +1,90 @@
+diff --git a/pylint/checkers/similar.py b/pylint/checkers/similar.py
+index c65b1c8..ceee425 100644
+--- a/pylint/checkers/similar.py
++++ b/pylint/checkers/similar.py
+@@ -395,6 +395,9 @@ class Similar:
+     def _compute_sims(self) -> List[Tuple[int, Set[LinesChunkLimits_T]]]:
+         """compute similarities in appended files"""
+         no_duplicates: Dict[int, List[Set[LinesChunkLimits_T]]] = defaultdict(list)
++        if self.min_lines <= 0:
++            # A non-positive threshold means the duplicate code check is disabled.
++            return []
+ 
+         for commonality in self._iter_sims():
+             num = commonality.cmn_lines_nb
+@@ -471,6 +474,10 @@ class Similar:
+         Last regroups all successive couples in a bigger one. It allows to take into account common chunk of lines that have more
+         than the minimal number of successive lines required.
+         """
++        if self.min_lines <= 0:
++            # Duplicate code checking is disabled for a non-positive threshold.
++            return
++
+         hash_to_index_1: HashToIndex_T
+         hash_to_index_2: HashToIndex_T
+         index_to_lines_1: IndexToLines_T
+diff --git a/tests/checkers/unittest_similar.py b/tests/checkers/unittest_similar.py
+index 4ddf202..141734a 100644
+--- a/tests/checkers/unittest_similar.py
++++ b/tests/checkers/unittest_similar.py
+@@ -393,6 +393,60 @@ def test_no_args() -> None:
+             pytest.fail("not system exit")
+ 
+ 
++def _get_similar_checker(linter: PyLinter) -> similar.SimilarChecker:
++    """Return the ``SimilarChecker`` instance actually used by *linter*."""
++    return next(
++        checker
++        for checker in linter.get_checkers()
++        if isinstance(checker, similar.SimilarChecker)
++    )
++
++
++def test_no_duplicates_with_min_similarity_lines_set_to_zero() -> None:
++    """Setting ``min-similarity-lines`` to 0 disables the duplicate code check.
++
++    See https://github.com/PyCQA/pylint/issues/214 (and related reports): a
++    numerical value of 0 is expected to turn the check off instead of treating
++    every line as a duplicate.
++    """
++    output = StringIO()
++    with redirect_stdout(output), pytest.raises(SystemExit) as ex:
++        similar.Run(["--duplicates=0", SIMILAR1, SIMILAR2])
++    assert ex.value.code == 0
++    assert output.getvalue().strip() == "TOTAL lines=62 duplicates=0 percent=0.00"
++
++
++@pytest.mark.parametrize("min_similarity_lines", [0, -1])
++def test_similar_checker_reports_no_duplicates_for_disabling_values(
++    min_similarity_lines: int,
++) -> None:
++    """A non-positive threshold must not emit any duplicate-code message."""
++    linter = PyLinter(reporter=Reporter())
++    linter.load_default_plugins()
++    checker = _get_similar_checker(linter)
++    checker.set_option("min-similarity-lines", min_similarity_lines)
++    linter.disable("all")
++    linter.enable("duplicate-code")
++
++    linter.check([SIMILAR1, SIMILAR2])
++
++    assert "R0801" not in linter.reporter.message_ids, linter.reporter.messages
++
++
++def test_similar_checker_still_reports_duplicates_for_positive_threshold() -> None:
++    """A positive threshold keeps the duplicate code check active."""
++    linter = PyLinter(reporter=Reporter())
++    linter.load_default_plugins()
++    checker = _get_similar_checker(linter)
++    checker.set_option("min-similarity-lines", 4)
++    linter.disable("all")
++    linter.enable("duplicate-code")
++
++    linter.check([SIMILAR1, SIMILAR2])
++
++    assert "R0801" in linter.reporter.message_ids, linter.reporter.messages
++
++
+ def test_get_map_data() -> None:
+     """Tests that a SimilarChecker respects the MapReduceMixin interface"""
+     linter = PyLinter(reporter=Reporter())

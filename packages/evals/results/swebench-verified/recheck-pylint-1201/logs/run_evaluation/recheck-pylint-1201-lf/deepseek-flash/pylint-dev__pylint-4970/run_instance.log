@@ -1,0 +1,138 @@
+2026-12-01 22:28:31,230 - INFO - Creating container for pylint-dev__pylint-4970...
+2026-12-01 22:28:31,260 - INFO - Container for pylint-dev__pylint-4970 created: a864761fb1f3740aa924052239864cf9a2f938163d966db13daf2431750c5347
+2026-12-01 22:28:31,418 - INFO - Container for pylint-dev__pylint-4970 started: a864761fb1f3740aa924052239864cf9a2f938163d966db13daf2431750c5347
+2026-12-01 22:28:31,419 - INFO - Intermediate patch for pylint-dev__pylint-4970 written to logs\run_evaluation\recheck-pylint-1201-lf\deepseek-flash\pylint-dev__pylint-4970\patch.diff, now applying to container...
+2026-12-01 22:28:31,547 - INFO - >>>>> Applied Patch:
+Checking patch pylint/checkers/similar.py...
+Checking patch tests/checkers/unittest_similar.py...
+Applied patch pylint/checkers/similar.py cleanly.
+Applied patch tests/checkers/unittest_similar.py cleanly.
+
+2026-12-01 22:28:31,889 - INFO - Git diff before:
+diff --git a/pylint/checkers/similar.py b/pylint/checkers/similar.py
+index c65b1c89..ceee425d 100644
+--- a/pylint/checkers/similar.py
++++ b/pylint/checkers/similar.py
+@@ -395,6 +395,9 @@ class Similar:
+     def _compute_sims(self) -> List[Tuple[int, Set[LinesChunkLimits_T]]]:
+         """compute similarities in appended files"""
+         no_duplicates: Dict[int, List[Set[LinesChunkLimits_T]]] = defaultdict(list)
++        if self.min_lines <= 0:
++            # A non-positive threshold means the duplicate code check is disabled.
++            return []
+ 
+         for commonality in self._iter_sims():
+             num = commonality.cmn_lines_nb
+@@ -471,6 +474,10 @@ class Similar:
+         Last regroups all successive couples in a bigger one. It allows to take into account common chunk of lines that have more
+         than the minimal number of successive lines required.
+         """
++        if self.min_lines <= 0:
++            # Duplicate code checking is disabled for a non-positive threshold.
++            return
++
+         hash_to_index_1: HashToIndex_T
+         hash_to_index_2: HashToIndex_T
+         index_to_lines_1: IndexToLines_T
+diff --git a/tests/checkers/unittest_similar.py b/tests/checkers/unittest_similar.py
+index 4ddf2029..141734ac 100644
+--- a/tests/checkers/unittest_similar.py
++++ b/tests/checkers/unittest_similar.py
+@@ -393,6 +393,60 @@ def test_no_args() -> None:
+             pytest.fail("not system exit")
+ 
+ 
++def _get_similar_checker(linter: PyLinter) -> similar.SimilarChecker:
++    """Return the ``SimilarChecker`` instance actually used by *linter*."""
++    return next(
++        checker
++        for checker in linter.get_checkers()
++        if isinstance(checker, similar.SimilarChecker)
++    )
++
++
++def test_no_duplicates_with_min_similarity_lines_set_to_zero() -> None:
++    """Setting ``min-similarity-lines`` to 0 disables the duplicate code check.
++
++    See https://github.com/PyCQA/pylint/issues/214 (and related reports): a
++    numerical value of 0 is expected to turn the check off instead of treating
++    every line as a duplicate.
++    """
++    output = StringIO()
++    with redirect_stdout(output), pytest.raises(SystemExit) as ex:
++        similar.Run(["--duplicates=0", SIMILAR1, SIMILAR2])
++    assert ex.value.code == 0
++    assert output.getvalue().strip() == "TOTAL lines=62 duplicates=0 percent=0.00"
++
++
++@pytest.mark.parametrize("min_similarity_lines", [0, -1])
++def test_similar_checker_reports_no_duplicates_for_disabling_values(
++    min_similarity_lines: int,
++) -> None:
++    """A non-positive threshold must not emit any duplicate-code message."""
++    linter = PyLinter(reporter=Reporter())
++    linter.load_default_plugins()
++    checker = _get_similar_checker(linter)
++    checker.set_option("min-similarity-lines", min_similarity_lines)
++    linter.disable("all")
++    linter.enable("duplicate-code")
++
++    linter.check([SIMILAR1, SIMILAR2])
++
++    assert "R0801" not in linter.reporter.message_ids, linter.reporter.messages
++
++
++def test_similar_checker_still_reports_duplicates_for_positive_threshold() -> None:
++    """A positive threshold keeps the duplicate code check active."""
++    linter = PyLinter(reporter=Reporter())
++    linter.load_default_plugins()
++    checker = _get_similar_checker(linter)
++    checker.set_option("min-similarity-lines", 4)
++    linter.disable("all")
++    linter.enable("duplicate-code")
++
++    linter.check([SIMILAR1, SIMILAR2])
++
++    assert "R0801" in linter.reporter.message_ids, linter.reporter.messages
++
++
+ def test_get_map_data() -> None:
+     """Tests that a SimilarChecker respects the MapReduceMixin interface"""
+     linter = PyLinter(reporter=Reporter())
+2026-12-01 22:28:31,890 - INFO - Eval script for pylint-dev__pylint-4970 written to logs\run_evaluation\recheck-pylint-1201-lf\deepseek-flash\pylint-dev__pylint-4970\eval.sh; copying to container...
+2026-12-01 22:28:34,315 - INFO - Test runtime: 2.37 seconds
+2026-12-01 22:28:34,315 - INFO - Test output for pylint-dev__pylint-4970 written to logs\run_evaluation\recheck-pylint-1201-lf\deepseek-flash\pylint-dev__pylint-4970\test_output.txt
+2026-12-01 22:28:34,355 - INFO - Git diff after:
+diff --git a/pylint/checkers/similar.py b/pylint/checkers/similar.py
+index c65b1c89..ceee425d 100644
+--- a/pylint/checkers/similar.py
++++ b/pylint/checkers/similar.py
+@@ -395,6 +395,9 @@ class Similar:
+     def _compute_sims(self) -> List[Tuple[int, Set[LinesChunkLimits_T]]]:
+         """compute similarities in appended files"""
+         no_duplicates: Dict[int, List[Set[LinesChunkLimits_T]]] = defaultdict(list)
++        if self.min_lines <= 0:
++            # A non-positive threshold means the duplicate code check is disabled.
++            return []
+ 
+         for commonality in self._iter_sims():
+             num = commonality.cmn_lines_nb
+@@ -471,6 +474,10 @@ class Similar:
+         Last regroups all successive couples in a bigger one. It allows to take into account common chunk of lines that have more
+         than the minimal number of successive lines required.
+         """
++        if self.min_lines <= 0:
++            # Duplicate code checking is disabled for a non-positive threshold.
++            return
++
+         hash_to_index_1: HashToIndex_T
+         hash_to_index_2: HashToIndex_T
+         index_to_lines_1: IndexToLines_T
+2026-12-01 22:28:34,355 - INFO - Git diff changed after running eval script
+2026-12-01 22:28:34,355 - INFO - Grading answer for pylint-dev__pylint-4970...
+2026-12-01 22:28:34,372 - INFO - report: {'pylint-dev__pylint-4970': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['tests/checkers/unittest_similar.py::test_set_duplicate_lines_to_zero']}, 'PASS_TO_PASS': {'success': ['tests/checkers/unittest_similar.py::test_ignore_comments', 'tests/checkers/unittest_similar.py::test_ignore_docstrings', 'tests/checkers/unittest_similar.py::test_ignore_imports', 'tests/checkers/unittest_similar.py::test_multiline_imports', 'tests/checkers/unittest_similar.py::test_ignore_multiline_imports', 'tests/checkers/unittest_similar.py::test_ignore_signatures_fail', 'tests/checkers/unittest_similar.py::test_ignore_signatures_pass', 'tests/checkers/unittest_similar.py::test_ignore_signatures_class_methods_fail', 'tests/checkers/unittest_similar.py::test_ignore_signatures_class_methods_pass', 'tests/checkers/unittest_similar.py::test_ignore_signatures_empty_functions_fail', 'tests/checkers/unittest_similar.py::test_ignore_signatures_empty_functions_pass', 'tests/checkers/unittest_similar.py::test_no_hide_code_with_imports', 'tests/checkers/unittest_similar.py::test_ignore_nothing', 'tests/checkers/unittest_similar.py::test_lines_without_meaningful_content_do_not_trigger_similarity', 'tests/checkers/unittest_similar.py::test_help', 'tests/checkers/unittest_similar.py::test_no_args', 'tests/checkers/unittest_similar.py::test_get_map_data'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for pylint-dev__pylint-4970: resolved: False
+2026-12-01 22:28:34,373 - INFO - Attempting to stop container sweb.eval.pylint-dev__pylint-4970.recheck-pylint-1201-lf...
+2026-12-01 22:28:49,612 - INFO - Container sweb.eval.pylint-dev__pylint-4970.recheck-pylint-1201-lf stopped successfully.
+2026-12-01 22:28:49,612 - INFO - Attempting to remove container sweb.eval.pylint-dev__pylint-4970.recheck-pylint-1201-lf...
+2026-12-01 22:28:49,676 - INFO - Container sweb.eval.pylint-dev__pylint-4970.recheck-pylint-1201-lf removed successfully.

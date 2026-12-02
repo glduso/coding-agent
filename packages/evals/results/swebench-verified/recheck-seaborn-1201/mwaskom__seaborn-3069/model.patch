@@ -1,0 +1,247 @@
+diff --git a/seaborn/_core/plot.py b/seaborn/_core/plot.py
+index 4f0290a..d24723d 100644
+--- a/seaborn/_core/plot.py
++++ b/seaborn/_core/plot.py
+@@ -1631,10 +1631,11 @@ class Plotter:
+             ax = sub["ax"]
+             for axis in "xy":
+                 axis_key = sub[axis]
++                axis_obj = getattr(ax, f"{axis}axis")
+ 
+                 # Axis limits
+                 if axis_key in p._limits:
+-                    convert_units = getattr(ax, f"{axis}axis").convert_units
++                    convert_units = axis_obj.convert_units
+                     a, b = p._limits[axis_key]
+                     lo = a if a is None else convert_units(a)
+                     hi = b if b is None else convert_units(b)
+@@ -1643,6 +1644,24 @@ class Plotter:
+                     if isinstance(b, str):
+                         hi = cast(float, hi) + 0.5
+                     ax.set(**{f"{axis}lim": (lo, hi)})
++                    continue
++
++                # Nominal scales are drawn like the categorical axis in
++                # categorical plots, but only when the user hasn't set limits
++                scale = self._scales.get(axis_key)
++                limits = getattr(scale._matplotlib_scale, "_seaborn_axis_range", None)
++                if limits is None:
++                    continue
++
++                ax.set(**{f"{axis}lim": limits})
++
++                # Don't show a grid on a nominal axis, even if the theme does
++                for gridline in axis_obj.get_gridlines():
++                    gridline.set_visible(False)
++
++                # Invert the y axis so that the first level is at the top
++                if axis == "y":
++                    axis_obj.set_inverted(True)
+ 
+         engine_default = None if p._target is not None else "tight"
+         layout_engine = p._layout_spec.get("engine", engine_default)
+diff --git a/seaborn/_core/scales.py b/seaborn/_core/scales.py
+index bbd71ec..5a129ef 100644
+--- a/seaborn/_core/scales.py
++++ b/seaborn/_core/scales.py
+@@ -146,6 +146,11 @@ class Nominal(Scale):
+ 
+     _priority: ClassVar[int] = 3
+ 
++    # Nominal scales are drawn like the categorical axis in categorical plots:
++    # the axis spans +/- 0.5 beyond the first/last tick, hides the grid, and
++    # (for the y axis) is inverted so the first level is at the top.
++    _grid: ClassVar[bool] = False
++
+     def _setup(
+         self, data: Series, prop: Property, axis: Axis | None = None,
+     ) -> Scale:
+@@ -183,6 +188,14 @@ class Nominal(Scale):
+                 #     axis.set_minor_locator(minor_locator)
+                 # axis.set_major_formatter(major_formatter)
+ 
++            def limit_range_for_scale(self, vmin, vmax, minpos):
++                # Draw the axis from -0.5 to n-0.5 rather than using margins
++                return 0 - 0.5, len(units_seed) - 1 + 0.5
++
++            @property
++            def _seaborn_axis_range(self):
++                return 0 - 0.5, len(units_seed) - 1 + 0.5
++
+         mpl_scale = CatScale(data.name)
+         if axis is None:
+             axis = PseudoAxis(mpl_scale)
+diff --git a/tests/_core/test_nominal_drawing.py b/tests/_core/test_nominal_drawing.py
+new file mode 100644
+index 0000000..35e122d
+--- /dev/null
++++ b/tests/_core/test_nominal_drawing.py
+@@ -0,0 +1,168 @@
++import pytest
++
++import numpy as np
++import pandas as pd
++import matplotlib as mpl
++
++from seaborn._core.plot import Plot
++from seaborn._core.scales import Nominal, Continuous
++
++
++@pytest.fixture
++def cat_df():
++
++    return pd.DataFrame({"a": ["x", "y", "z"], "y": [1, 2, 3]})
++
++
++class TestNominalAxisLimits:
++
++    def test_nominal_x_limits(self, cat_df):
++
++        p = Plot(cat_df, x="a", y="y").plot()
++        ax = p._figure.axes[0]
++        assert ax.get_xlim() == (-.5, 2.5)
++
++    def test_nominal_y_limits(self, cat_df):
++
++        p = Plot(cat_df, x="y", y="a").plot()
++        ax = p._figure.axes[0]
++        assert ax.get_ylim() == (2.5, -.5)
++
++    def test_explicit_nominal_scale_limits(self, cat_df):
++
++        p = Plot(cat_df, x="a", y="y").scale(x=Nominal()).plot()
++        ax = p._figure.axes[0]
++        assert ax.get_xlim() == (-.5, 2.5)
++
++    def test_numeric_nominal_limits(self):
++
++        p = Plot(x=[3, 1, 2], y=[1, 2, 3]).scale(x=Nominal()).plot()
++        ax = p._figure.axes[0]
++        assert ax.get_xlim() == (-.5, 2.5)
++
++    def test_limits_take_precedence(self, cat_df):
++
++        p = Plot(cat_df, x="a", y="y").limit(x=("x", "z")).plot()
++        ax = p._figure.axes[0]
++        assert ax.get_xlim() == (-0.5, 2.5)
++
++    def test_user_limits_not_overridden(self, cat_df):
++
++        # A user-specified range narrower than the categorical default wins
++        p = Plot(cat_df, x="a", y="y").limit(x=(-1, 5)).plot()
++        ax = p._figure.axes[0]
++        assert ax.get_xlim() == (-1, 5)
++
++    def test_string_limits_take_precedence(self, cat_df):
++
++        p = Plot(cat_df, x="a", y="y").limit(x=("x", "y")).plot()
++        ax = p._figure.axes[0]
++        assert ax.get_xlim() == (0.5, 1.5)
++
++    def test_limits_on_continuous_axis_still_apply(self, cat_df):
++
++        p = Plot(cat_df, x="y", y="y").limit(x=(-3, 9)).plot()
++        ax = p._figure.axes[0]
++        assert ax.get_xlim() == (-3, 9)
++
++    def test_limits_keep_y_axis_inverted(self, cat_df):
++
++        p = Plot(cat_df, x="y", y="a").limit(y=("x", "y")).plot()
++        ax = p._figure.axes[0]
++        assert ax.get_ylim() == (1.5, 0.5)
++
++    def test_continuous_keeps_margins(self, cat_df):
++
++        p = Plot(cat_df, x="y", y="y").plot()
++        ax = p._figure.axes[0]
++        # Default matplotlib margins, not the +/- 0.5 categorical rule
++        assert ax.get_xlim() != (-.5, 2.5)
++        assert ax.get_ylim() != (-.5, 2.5)
++
++    def test_temporal_keeps_margins(self):
++
++        dates = pd.to_datetime(["2020-01-01", "2020-01-02", "2020-01-03"])
++        p = Plot(x=dates, y=[1, 2, 3]).plot()
++        ax = p._figure.axes[0]
++        lo, hi = ax.get_xlim()
++        vals = mpl.dates.date2num(dates)
++        # Temporal axes use the regular margin logic, not the nominal +/- 0.5 rule
++        assert lo != vals.min() - 0.5
++        assert hi != vals.max() + 0.5
++
++    def test_faceted_nominal_limits(self):
++
++        p = Plot(x=["a", "b"], y=[1, 2]).facet(col=["u", "v"]).plot()
++        for ax in p._figure.axes:
++            assert ax.get_xlim() == (-.5, 1.5)
++
++    def test_shared_nominal_axis(self):
++
++        p = (
++            Plot(x=["a", "b", "c"], y=[1, 2, 3])
++            .facet(col=["u", "u", "u"])
++            .share(x=True)
++            .plot()
++        )
++        for ax in p._figure.axes:
++            assert ax.get_xlim() == (-.5, 2.5)
++
++    def test_unshared_nominal_axis(self):
++
++        p = (
++            Plot(x=["a", "b", "c", "d"], y=[1, 2, 3, 4])
++            .facet(col=["u", "u", "v", "v"])
++            .share(x=False)
++            .plot()
++        )
++        ax1, ax2 = p._figure.axes
++        assert ax1.get_xlim() == (-.5, 1.5)
++        assert ax2.get_xlim() == (-.5, 1.5)
++
++
++class TestNominalAxisGrid:
++
++    @pytest.mark.parametrize("axis", ["x", "y"])
++    def test_no_grid_with_theme_grid(self, cat_df, axis):
++
++        variables = {"x": "a", "y": "y"} if axis == "x" else {"x": "y", "y": "a"}
++        with mpl.rc_context({"axes.grid": True}):
++            p = Plot(cat_df, **variables).plot()
++        ax = p._figure.axes[0]
++        gridlines = getattr(ax, f"{axis}axis").get_gridlines()
++        assert not any(g.get_visible() for g in gridlines)
++
++    def test_grid_shown_on_numeric_axis(self, cat_df):
++
++        data = {"x": "a", "y": "y"}
++        with mpl.rc_context({"axes.grid": True}):
++            p = Plot(cat_df, **data).plot()
++        ax = p._figure.axes[0]
++        assert any(g.get_visible() for g in ax.yaxis.get_gridlines())
++
++
++class TestNominalAxisInversion:
++
++    def test_nominal_y_inverted(self, cat_df):
++
++        p = Plot(cat_df, x="y", y="a").plot()
++        ax = p._figure.axes[0]
++        assert ax.yaxis_inverted()
++
++    def test_nominal_x_not_inverted(self, cat_df):
++
++        p = Plot(cat_df, x="a", y="y").plot()
++        ax = p._figure.axes[0]
++        assert not ax.xaxis_inverted()
++
++    def test_continuous_y_not_inverted(self, cat_df):
++
++        p = Plot(cat_df, x="y", y="y").plot()
++        ax = p._figure.axes[0]
++        assert not ax.yaxis_inverted()
++
++    def test_explicit_continuous_scale_not_inverted(self, cat_df):
++
++        p = Plot(cat_df, x="y", y="y").scale(y=Continuous()).plot()
++        ax = p._figure.axes[0]
++        assert not ax.yaxis_inverted()

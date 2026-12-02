@@ -1,0 +1,34 @@
+diff --git a/requests/models.py b/requests/models.py
+index 9926045..0c99e5d 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -386,7 +386,6 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+         self.body = body
+ 
+     def prepare_content_length(self, body):
+-        self.headers['Content-Length'] = '0'
+         if hasattr(body, 'seek') and hasattr(body, 'tell'):
+             body.seek(0, 2)
+             self.headers['Content-Length'] = str(body.tell())
+diff --git a/test_requests.py b/test_requests.py
+index c974e98..a97c910 100644
+--- a/test_requests.py
++++ b/test_requests.py
+@@ -63,6 +63,17 @@ class RequestsTestCase(unittest.TestCase):
+ 
+         self.assertEqual(request.path_url, "/get/test%20case")
+ 
++    def test_GET_does_not_set_content_length(self):
++        # A bodyless request must not gain a Content-Length header, since
++        # servers may reject (e.g. with 503) requests that carry one.
++        request = requests.Request('GET', 'http://example.com/').prepare()
++        self.assertNotIn('Content-Length', request.headers)
++
++    def test_POST_sets_content_length_from_body(self):
++        request = requests.Request('POST', 'http://example.com/',
++            data={'life': '42'}).prepare()
++        self.assertEqual(request.headers['Content-Length'], str(len(request.body)))
++
+     def test_params_are_added_before_fragment(self):
+         request = requests.Request('GET',
+             "http://example.com/path#fragment", params={"a": "b"}).prepare()

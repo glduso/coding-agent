@@ -1,0 +1,62 @@
+2026-12-01 17:11:29,322 - INFO - Creating container for psf__requests-1142...
+2026-12-01 17:11:29,375 - INFO - Container for psf__requests-1142 created: f823e2871add8ef26b7e1ab873117f16fffa821c0435418253f2dbd0ccf33856
+2026-12-01 17:11:29,526 - INFO - Container for psf__requests-1142 started: f823e2871add8ef26b7e1ab873117f16fffa821c0435418253f2dbd0ccf33856
+2026-12-01 17:11:29,527 - INFO - Intermediate patch for psf__requests-1142 written to logs\run_evaluation\pilot5-20261201-lf-clean\deepseek-flash\psf__requests-1142\patch.diff, now applying to container...
+2026-12-01 17:11:29,642 - INFO - >>>>> Applied Patch:
+Checking patch requests/models.py...
+Applied patch requests/models.py cleanly.
+
+2026-12-01 17:11:29,733 - INFO - Git diff before:
+diff --git a/requests/models.py b/requests/models.py
+index 9926045..dbf7873 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -386,7 +386,6 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+         self.body = body
+ 
+     def prepare_content_length(self, body):
+-        self.headers['Content-Length'] = '0'
+         if hasattr(body, 'seek') and hasattr(body, 'tell'):
+             body.seek(0, 2)
+             self.headers['Content-Length'] = str(body.tell())
+@@ -409,6 +408,8 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+ 
+             # Recompute Content-Length
+             self.prepare_content_length(self.body)
++            if 'Content-Length' not in self.headers:
++                self.headers.pop('Content-Length', None)
+ 
+     def prepare_cookies(self, cookies):
+         """Prepares the given HTTP cookie data."""
+2026-12-01 17:11:29,733 - INFO - Eval script for psf__requests-1142 written to logs\run_evaluation\pilot5-20261201-lf-clean\deepseek-flash\psf__requests-1142\eval.sh; copying to container...
+2026-12-01 17:11:32,448 - INFO - Test runtime: 2.65 seconds
+2026-12-01 17:11:32,449 - INFO - Test output for psf__requests-1142 written to logs\run_evaluation\pilot5-20261201-lf-clean\deepseek-flash\psf__requests-1142\test_output.txt
+2026-12-01 17:11:32,493 - INFO - Git diff after:
+diff --git a/requests/models.py b/requests/models.py
+index 9926045..dbf7873 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -386,7 +386,6 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+         self.body = body
+ 
+     def prepare_content_length(self, body):
+-        self.headers['Content-Length'] = '0'
+         if hasattr(body, 'seek') and hasattr(body, 'tell'):
+             body.seek(0, 2)
+             self.headers['Content-Length'] = str(body.tell())
+@@ -409,6 +408,8 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+ 
+             # Recompute Content-Length
+             self.prepare_content_length(self.body)
++            if 'Content-Length' not in self.headers:
++                self.headers.pop('Content-Length', None)
+ 
+     def prepare_cookies(self, cookies):
+         """Prepares the given HTTP cookie data."""
+2026-12-01 17:11:32,493 - INFO - Grading answer for psf__requests-1142...
+2026-12-01 17:11:32,507 - INFO - report: {'psf__requests-1142': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['test_requests.py::RequestsTestCase::test_no_content_length'], 'failure': []}, 'PASS_TO_PASS': {'success': ['test_requests.py::RequestsTestCase::test_basic_building', 'test_requests.py::RequestsTestCase::test_entry_points', 'test_requests.py::RequestsTestCase::test_invalid_url', 'test_requests.py::RequestsTestCase::test_params_are_added_before_fragment', 'test_requests.py::RequestsTestCase::test_path_is_not_double_encoded'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for psf__requests-1142: resolved: True
+2026-12-01 17:11:32,508 - INFO - Attempting to stop container sweb.eval.psf__requests-1142.pilot5-20261201-lf-clean...
+2026-12-01 17:11:47,802 - INFO - Container sweb.eval.psf__requests-1142.pilot5-20261201-lf-clean stopped successfully.
+2026-12-01 17:11:47,802 - INFO - Attempting to remove container sweb.eval.psf__requests-1142.pilot5-20261201-lf-clean...
+2026-12-01 17:11:47,869 - INFO - Container sweb.eval.psf__requests-1142.pilot5-20261201-lf-clean removed successfully.

@@ -1,0 +1,88 @@
+diff --git a/xarray/core/weighted.py b/xarray/core/weighted.py
+index 996d2e4..0071ac8 100644
+--- a/xarray/core/weighted.py
++++ b/xarray/core/weighted.py
+@@ -142,7 +142,14 @@ class Weighted:
+         # we need to mask data values that are nan; else the weights are wrong
+         mask = da.notnull()
+ 
+-        sum_of_weights = self._reduce(mask, self.weights, dim=dim, skipna=False)
++        # boolean weights need to be cast to int, as `dot` of two boolean
++        # arrays returns a boolean (see GH #4075)
++        if self.weights.dtype == bool:
++            weights = self.weights.astype(int)
++        else:
++            weights = self.weights
++
++        sum_of_weights = self._reduce(mask, weights, dim=dim, skipna=False)
+ 
+         # 0-weights are not valid
+         valid_weights = sum_of_weights != 0.0
+diff --git a/xarray/tests/test_weighted.py b/xarray/tests/test_weighted.py
+index 2453121..d2d79ec 100644
+--- a/xarray/tests/test_weighted.py
++++ b/xarray/tests/test_weighted.py
+@@ -297,6 +297,63 @@ def test_weighted_operations_keep_attr(operation, as_dataset, keep_attrs):
+     assert not result.attrs
+ 
+ 
++@pytest.mark.parametrize("as_dataset", (True, False))
++@pytest.mark.parametrize("weights", ([True, True, False], [True, False, True]))
++def test_weighted_sum_of_weights_bool(weights, as_dataset):
++    # GH #4075: bool weights are equivalent to int weights
++
++    da = DataArray([1, 2, 3])
++    if as_dataset:
++        da = da.to_dataset(name="data")
++
++    weights = DataArray(weights)
++    result = da.weighted(weights).sum_of_weights()
++
++    expected = DataArray(sum(weights.values))
++    if as_dataset:
++        expected = expected.rename("data").to_dataset()
++
++    assert_equal(expected, result)
++
++
++@pytest.mark.parametrize("as_dataset", (True, False))
++def test_weighted_mean_bool_weights(as_dataset):
++    # GH #4075: weights [True, True, False] previously gave 2.0 instead of 1.0
++
++    da = DataArray([1.0, 1.0, 1.0])
++    if as_dataset:
++        da = da.to_dataset(name="data")
++
++    weights = DataArray(np.array([1, 1, 0], dtype=bool))
++    result = da.weighted(weights).mean()
++
++    expected = DataArray(1.0)
++    if as_dataset:
++        expected = expected.rename("data").to_dataset()
++
++    assert_equal(expected, result)
++
++
++@pytest.mark.parametrize("as_dataset", (True, False))
++def test_weighted_bool_weights_nan(as_dataset):
++    # GH #4075: bool weights should only count non-null data values
++
++    da = DataArray([np.nan, 2.0, 3.0])
++    if as_dataset:
++        da = da.to_dataset(name="data")
++
++    weights = DataArray(np.array([True, True, True]))
++
++    expected_sum_of_weights = DataArray(2)
++    expected_mean = DataArray((2.0 + 3.0) / 2)
++    if as_dataset:
++        expected_sum_of_weights = expected_sum_of_weights.rename("data").to_dataset()
++        expected_mean = expected_mean.rename("data").to_dataset()
++
++    assert_equal(expected_sum_of_weights, da.weighted(weights).sum_of_weights())
++    assert_equal(expected_mean, da.weighted(weights).mean())
++
++
+ @pytest.mark.xfail(reason="xr.Dataset.map does not copy attrs of DataArrays GH: 3595")
+ @pytest.mark.parametrize("operation", ("sum", "mean"))
+ def test_weighted_operations_keep_attr_da_in_ds(operation):

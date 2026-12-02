@@ -1,0 +1,80 @@
+diff --git a/ChangeLog b/ChangeLog
+index 97af302..add3a53 100644
+--- a/ChangeLog
++++ b/ChangeLog
+@@ -13,6 +13,11 @@ Release date: TBA
+ * The python3 porting mode checker and it's ``py3k`` option were removed. You can still find it in older pylint
+   versions.
+ 
++* Setting ``min-similarity-lines`` to ``0`` now disables the duplicate code check instead of reporting
++  every line as duplicated.
++
++  Closes #4970
++
+ * ``raising-bad-type`` is now properly emitted when  raising a string
+ 
+ * Added new extension ``SetMembershipChecker`` with ``use-set-for-membership`` check:
+diff --git a/pylint/checkers/similar.py b/pylint/checkers/similar.py
+index c65b1c8..d57d832 100644
+--- a/pylint/checkers/similar.py
++++ b/pylint/checkers/similar.py
+@@ -396,6 +396,9 @@ class Similar:
+         """compute similarities in appended files"""
+         no_duplicates: Dict[int, List[Set[LinesChunkLimits_T]]] = defaultdict(list)
+ 
++        if self.min_lines <= 0:
++            return []
++
+         for commonality in self._iter_sims():
+             num = commonality.cmn_lines_nb
+             lineset1 = commonality.fst_lset
+@@ -739,7 +742,8 @@ class SimilarChecker(BaseChecker, Similar, MapReduceMixin):
+                 "default": DEFAULT_MIN_SIMILARITY_LINE,
+                 "type": "int",
+                 "metavar": "<int>",
+-                "help": "Minimum lines number of a similarity.",
++                "help": "Minimum lines number of a similarity. "
++                "Setting it to 0 disables duplicate code detection.",
+             },
+         ),
+         (
+diff --git a/tests/checkers/unittest_similar.py b/tests/checkers/unittest_similar.py
+index 4ddf202..c059736 100644
+--- a/tests/checkers/unittest_similar.py
++++ b/tests/checkers/unittest_similar.py
+@@ -371,6 +371,35 @@ TOTAL lines=50 duplicates=14 percent=28.00
+     )
+ 
+ 
++def test_min_similarity_lines_zero_disables_duplicate_code() -> None:
++    """Setting min-similarity-lines to 0 disables the duplicate code check."""
++    output = StringIO()
++    with redirect_stdout(output), pytest.raises(SystemExit) as ex:
++        similar.Run(["--duplicates=0", SIMILAR1, SIMILAR2])
++    assert ex.value.code == 0
++    result = output.getvalue().strip()
++    assert "similar lines in" not in result
++    assert "duplicates=0" in result
++
++
++def test_min_similarity_lines_zero_no_duplicate_code_message() -> None:
++    """No duplicate-code message is reported with min-similarity-lines=0."""
++    linter = PyLinter(reporter=Reporter())
++    checker = similar.SimilarChecker(linter)
++    linter.register_checker(checker)
++    checker.set_option("min-similarity-lines", 0)
++    assert checker.min_lines == 0
++    for filename in (SIMILAR1, SIMILAR2):
++        with open(filename, encoding="utf-8") as stream:
++            checker.append_stream(filename, stream)
++    assert checker._compute_sims() == []
++
++    # The default value must still report the duplicate code.
++    checker.set_option("min-similarity-lines", 4)
++    assert checker.min_lines == 4
++    assert checker._compute_sims() != []
++
++
+ def test_help() -> None:
+     output = StringIO()
+     with redirect_stdout(output):

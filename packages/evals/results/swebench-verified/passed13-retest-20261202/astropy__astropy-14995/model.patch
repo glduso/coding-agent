@@ -1,0 +1,107 @@
+diff --git a/astropy/nddata/mixins/ndarithmetic.py b/astropy/nddata/mixins/ndarithmetic.py
+index 4153dfc..a3634bf 100644
+--- a/astropy/nddata/mixins/ndarithmetic.py
++++ b/astropy/nddata/mixins/ndarithmetic.py
+@@ -513,14 +513,12 @@ class NDArithmeticMixin:
+             ``handle_mask`` must create (and copy) the returned mask.
+         """
+         # If only one mask is present we need not bother about any type checks
+-        if (
+-            self.mask is None and operand is not None and operand.mask is None
+-        ) or handle_mask is None:
++        if handle_mask is None:
+             return None
+         elif self.mask is None and operand is not None:
+             # Make a copy so there is no reference in the result.
+             return deepcopy(operand.mask)
+-        elif operand is None:
++        elif operand is None or operand.mask is None:
+             return deepcopy(self.mask)
+         else:
+             # Now lets calculate the resulting mask (operation enforces copy)
+diff --git a/astropy/nddata/mixins/tests/test_ndarithmetic.py b/astropy/nddata/mixins/tests/test_ndarithmetic.py
+index 8c46115..d2775d5 100644
+--- a/astropy/nddata/mixins/tests/test_ndarithmetic.py
++++ b/astropy/nddata/mixins/tests/test_ndarithmetic.py
+@@ -1310,3 +1310,40 @@ def test_raise_method_not_supported():
+     # raise error for unsupported propagation operations:
+     with pytest.raises(ValueError):
+         ndd1.uncertainty.propagate(np.mod, ndd2, result, correlation)
++
++
++def test_arithmetic_mask_with_one_operand_having_no_mask():
++    """Regression test for gh-14995.
++
++    When only one of the operands has a mask, that mask should be copied
++    over to the result instead of being passed to ``handle_mask`` together
++    with ``None``.
++    """
++    array = np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]])
++    mask = np.array([[0, 1, 64], [8, 0, 1], [2, 1, 0]])
++
++    nref_nomask = NDDataArithmetic(array)
++    nref_mask = NDDataArithmetic(array, mask=mask)
++
++    # no mask * constant (no mask * no mask)
++    result = nref_nomask.multiply(1.0, handle_mask=np.bitwise_or)
++    assert result.mask is None
++
++    # no mask * no mask
++    result = nref_nomask.multiply(nref_nomask, handle_mask=np.bitwise_or)
++    assert result.mask is None
++
++    # mask * constant (mask * no mask)
++    result = nref_mask.multiply(1.0, handle_mask=np.bitwise_or)
++    assert_array_equal(result.mask, mask)
++    # a copy, not a reference, is returned
++    assert result.mask is not mask
++
++    # mask * no mask
++    result = nref_mask.multiply(nref_nomask, handle_mask=np.bitwise_or)
++    assert_array_equal(result.mask, mask)
++    assert result.mask is not mask
++
++    # mask * mask
++    result = nref_mask.multiply(nref_mask, handle_mask=np.bitwise_or)
++    assert_array_equal(result.mask, mask)
+diff --git a/astropy/wcs/__pycache__/docstrings.cpython-39.pyc b/astropy/wcs/__pycache__/docstrings.cpython-39.pyc
+index 9f9c06129adf420f090dbe948901ca146f05abb3..a082ad4e28f34e88bb37187008932b22ebda76fa 100644
+GIT binary patch
+delta 1348
+zcmX|BO^@U>5G9?A)6>%}gwP0ag%by~v#r&#dq4<rL<kToAx21%<2aqnB(c|a`eQGB
+z;KH55{0DAGNc|)D2lWp)A#qtQNW5}->4WQ)U0qdvewDvoXaBs;mU6XPyoKKnKfitd
+z+w#|J@xh~@eJFMH=%-V5I%Ua6A0H`~g>jX3w31y{*ml3(8P`>m$}Z4MTAE9Hj!2d6
+zNPM9?>v|I3xI4C~9QPzXANTAm<i7PqI9Tl|DJd_{|6G=494cR^Myq?8mB?Dgtk)<!
+zQx#pPN~0c3-R|iW*2(Y5dn8bh{R=h7Uc;D9?&;yPC&~Lq_Ru(G%Gd)UZPoh6XS>E>
+zywhB{ZYWIYdBX(B23KUWmEG+!nj*-Oo4-*0fOakv_fK;*mb#XT%Z@`Ekopjt$toG-
+z?blaqid`tBbCko;a=V!T*Av)@t@FJkTpiYJkMn3BzX5B?s<!uZ{mZwv*GHOHew_Nv
+z^~<px45-!n(CKZoV1aV@PWMO&utmSix*e*5A8)5TrCfBe(V;MP?RB6_#uK}Op;a_l
+z^ca1lZX}+jqT^x$ZE+{*GU7<u)&H<XS$2>l##$9)=gsC!Gb5A+0ZB`%w%>s5qL;y;
+zt2v~>OdcrtlCpbrO=%|s<yfrgG#v#H$jA1uA%TURyfZ^QPQIc9dh4Odv`0SC-&M>x
+zTdtU~NZdP6Jk16L7tE5t$wnKR*&9mj+S9^5i7Ky+!Y0CO)80_d!he_dRzT?cP16s5
+zJWW2uxs#Rl2M>S|s@=;8?BteGXLdAq{BTa!l=`)$hi9K8A0A2I0SXJEqeZB1(ffB;
+zu7C=ZTeBLY!wqnK;jQ8~%)Hf#a$dPE+yI?<V7_Yv-YKLUOG=?&5-%nhi_qvGZ|L&J
+zV2VbgZ)lon)s!>+oIKy^P7a$c0>k+Qc4GSw(QW!Ylq9gk0f)xnoQ3|%o6%t?9-cl+
+z{=^NzeW|B6(0EYxIgKc_HL4+TH`zEK92fydM!=zYX#0s;=(@HBmt#=1j^=z6hcCCC
+zwvEPn1|Ouumjc$jfI0$hVm;=SV_EYtVVq>n96tlG1O{;m0@Fwh7L6-0*ZCebN5^yi
+O$~K-(e?L$DP5uK$s4d9=
+
+delta 1359
+zcmX|BO^e({5Vb~HX?AwzV23^AoKp^l^<WbFV2sHz1Pn0*ihyXfS|g1mb-TMYABHdn
+z|A_q$xdj4y^^eF&{~)Iv9S8xxYK^^zu2<bP_3`v-|NWT!^D$Y9)oO7Mf6wo|+y1fq
+zJ&C@4{~@{ikVM};JW(ccZA)coCE7MO&0)RQwk^k4w0@ikLvvxy5wTP)r9Y_F*pAYd
+zb_<KR;Xvt&;lP&*acErbk4CvMDkv+?zg!l2=u4N&TFKYrtU%TxWW82)oXL_dWT{%u
+zrfLp!_uD%9GdfX<g7C)+*^5r$Rks4gVEUmOGpRcxtYXmbl;xjm%rYiYn<K(Z*|<k%
+zyT)S}b1rS$=elrwp}k;(soCsAOUqz#FA8(QKo`;-(c*>VnP@JDLRCU?D?{IS<UWQ5
+zlTskl6`%Ru7s6V~;3%=%On~d9xCztnr~<C?>!!ndu#Y~2^_Y}R=ji(O<%8(@MDx-O
+zQ^T2hGc>&h1M1*gwF?%^PzK+s4mkn91TCwkFLVB&d+ElQIbCd&&vjKf<>`{~#CXck
+zNSZ8~3_eoV0-vj-(_#Wmz7=#CaA57~3v5u99V7{{MuymVy*cyD2&D^1qM=pOZ9sS4
+z32)KW9CBeMk7M-Xn7l^U6t}`thQsJq(J2K2`MB;kl;U6~Yjw}hWAxJ)L4zH18h6N-
+zcH5FkXUi267LL6S@zboAa6v7lc-bgTGjl_+Svy*o$3gj(mbjFZn7X;4jF;gnzFPsI
+z@6S!&{`Fn-4DVKy${ihma=x-}Ca@Q~F}8Y7bITvjs)}N_Hgx;q`{)~J8Xq7xAUart
+zx(2=fjN=L@N4Yi2F*w`+*H4|1tenIdB`M>R>%#RAngeEi1>mei%ApuzNSM-B&@nHo
+zuay@!bor~-d9BblG|jXs%9wr@NVZe0=r?Tun)9c)LHlD25mEdLjuZ#yiy?A2XQjV&
+zdaziE+viWBzcC@WFVyr66h0{X%tBfyqh(F$cCukZI4}T?41hy3-*gkT&~;@rhGS4R
+zmgf8vmM=4{GPUCAoEN<Qu=*9$;W3GE*jJ8a&4+}%$pM7_1EB;qaS8&{NDUUXEwI<w
+U0W}B9d;Zqcj_&?@8vP%A0;`hpTL1t6
+

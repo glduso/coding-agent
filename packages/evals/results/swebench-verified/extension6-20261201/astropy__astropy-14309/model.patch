@@ -1,0 +1,86 @@
+diff --git a/astropy/io/fits/connect.py b/astropy/io/fits/connect.py
+index 4b6150f..ade31c1 100644
+--- a/astropy/io/fits/connect.py
++++ b/astropy/io/fits/connect.py
+@@ -69,7 +69,9 @@ def is_fits(origin, filepath, fileobj, *args, **kwargs):
+             (".fits", ".fits.gz", ".fit", ".fit.gz", ".fts", ".fts.gz")
+         ):
+             return True
+-    return isinstance(args[0], (HDUList, TableHDU, BinTableHDU, GroupsHDU))
++    if len(args) and isinstance(args[0], (HDUList, TableHDU, BinTableHDU, GroupsHDU)):
++        return True
++    return False
+ 
+ 
+ def _decode_mixins(tbl):
+diff --git a/astropy/io/misc/hdf5.py b/astropy/io/misc/hdf5.py
+index 13e86bd..2ff3627 100644
+--- a/astropy/io/misc/hdf5.py
++++ b/astropy/io/misc/hdf5.py
+@@ -57,7 +57,9 @@ def is_hdf5(origin, filepath, fileobj, *args, **kwargs):
+     except ImportError:
+         return False
+     else:
+-        return isinstance(args[0], (h5py.File, h5py.Group, h5py.Dataset))
++        return len(args) and isinstance(
++            args[0], (h5py.File, h5py.Group, h5py.Dataset)
++        )
+ 
+ 
+ def read_table_hdf5(input, path=None, character_as_bytes=True):
+diff --git a/astropy/io/votable/connect.py b/astropy/io/votable/connect.py
+index 86f48f6..da6ab56 100644
+--- a/astropy/io/votable/connect.py
++++ b/astropy/io/votable/connect.py
+@@ -39,7 +39,9 @@ def is_votable(origin, filepath, fileobj, *args, **kwargs):
+             return result
+         elif filepath is not None:
+             return is_votable(filepath)
+-        return isinstance(args[0], (VOTableFile, VOTable))
++        if len(args) and isinstance(args[0], (VOTableFile, VOTable)):
++            return True
++        return False
+ 
+     else:
+         return False
+diff --git a/astropy/wcs/__pycache__/docstrings.cpython-39.pyc b/astropy/wcs/__pycache__/docstrings.cpython-39.pyc
+index 21c05e5bde4617b7809d377c92d73c5f426f4b36..ceaa32923e7d7a47a466b5d326f8a7569f7b4ee7 100644
+GIT binary patch
+delta 1348
+zcmX|B&5j&35T>Vl-LtbZNGMt%u5jXjvKd7o91w~)MkpX6A&rn)ZntN;ce~q;?Vg`p
+z=D;K5u<yVPDbgHx1m2+DfD;mza6#fL_k=mPzOrko%AddLzusm4yvyctv6y{;-|F`d
+z?|z&An$13a7_<+it{(n!%1);&`TUC`<+3oY(vB9gZ42A%mpkLyic;AInn+7iY0nX<
+z(k+Q^b!%Nm;(K??HkHGk#Is?~&P?tbUxb6zo|2OC^8C+vX@<V?g{rl>qe+RZWz2ew
+z!V^`|g{m~_!K|A-ox(DCn|w?H1=+t)z3eoMY2}{ozj>T|a%2yUQ>KhPAktQie{{A>
+z9L76Mm23OLl%6+CkZf>8He1=Q=Ft>EmfZY>@&~kYp}2pVs-e_tskrRWHvy>+v6-xr
+zL9Sk0u_<<;l+IBON6YPI1YA#GC$`S_l5llcHXY8Ree@nIDXW^!)AgGlR@X<GR(=@!
+z&GoCH=?$pW`_Srbv|xd9_)d3739v=K^L5i#1wY<Sc}ltHY@<VA)@!c=T{0fo6%4JS
+z(W1xbBXuqDG!-3ZBWQ|SNtY2v(yso84a%~EBr(>i7(1;uXPOzIGzdr<S~T4TY!{sj
+z4qZ(l4QBE{$#cr?&^4v443uNBrqy&5Kp-F6{e}b<cJkKr@i_U866mdiCesf2M0Z;;
+z=WMxR#v*YaLGd){6<jb&0w)`7Xku?DwM$Pk`#7q6Z4@>UX6xpLau)sr-dg~n@ApmL
+z|M4XG8s|<{+8;asMriF`jbJCYlsdDcspE%pdQGWcTDpJwW%AjP1RkKUAUaxv`UbuK
+zh~)~XK)EHWF*@7;*B9O@e#6XLttjV}>%tAtnFr>(M&O-7%Auqb3MTP#l(7i44)TUB
+ze-5UoHTs68nO03X)6dECt!`z%X(KS4UtlM;4-u`>pP(dxB@Q?=4(BZN*WL^cLvjD)
+zY4Rs-2<}TgzJbPrvd?KmsjX2piQCb}0pY+1I5Gkb%|p|T)I!&5Yj8ORRpV&NM{)Ra
+z+iF{Dyl3!1I(#W$%}b~w;3n2%UOARE9}~t&=FIUk5KCYX#~?6`)L_xL5_6sJQFCxS
+P=dW$;>Gbzk$-l{eP!%ow
+
+delta 1359
+zcmX|B%Zl7a6pdOMsi&uV5r<i1?NtJXabxmW7-PH)215*nOF)!LrIy-~s$5m-hr#qB
+zA2I)sogpw=e?(UL1FyVvAOv!5shwHWJ-6!ieH@)Te}7IseNL8QwOV|IzwfW#ZQn2d
+zNTP3l|B&2$NTTl^oG25ywxzPP5^bBC=CIyt+m>T2T0hQ&p}8>Uh*+wY(r2nQwxjfg
+z-NGVnI8gd@IPm2{92%GVqfu^*3d)M}FPDWL`qJgHR`T^YE0DDaS+A8HXR@RVS*q5v
+zshR`by<10rMkh*95dL@}d(kPp>Q<l_Oh0sECUs|oRSf!_vix(6S;j<ab3~Xa8~5;R
+z*LVzL&ZTYpTo;Znv=?kJHJhDiX&FrJMPW`D=t8<9TD*`v6V2sNs7gp~W#}7^+{e&h
+zQVL|c;xpg-LRd=~93^&}32?m>H(?qcRlrq#-E?>l_Td+>9+R@^99`eOxEEcYXkNNu
+zYB*DGhNjnGKplLmcEN%f%HUhoAtwNspk>wcWzHXTFWne3r;Cm9xvnawJY6!L7*81*
+zNs~pB!AI&^;B%F9T1=qHw}LJM4y;}M4;z$a2T4M#ks)?oZ_Ye3Lg@mMXlT`R8_=D1
+z!drAThg_J+;~4!iCa=*o#jWs^;V`;YbV`9hKCb%>r8wBhTHW*W7(E{&Xt0A$;|}@K
+zZd)?xY`J2>!m(dN{50z&Tu@6XUN%b8%-m3H){YkDQBZ!RB`zf;rfzO1<7N1U?^ZzQ
+z`%BZefBg_W#=8}zaz_WCoUiPg3GBsgjIG|&-13LBs-oDf4c$KdF}e>;;{)UdL<fsd
+z*P!=baa;lAD7R)g28SEq`l&OLm6JH5BxQVZUAP`XbHJ>x0GyRbITT|I2~+wKI_72d
+zwesSIE`RenuNC@+rkPen8Pm@K$#$w0{iY2-bN&=JXn%|$B8p$(NO5q!7$S#rR{C3~
+z2aBb+eezTE5fg&@LQUU5;e)czETn}pTGo_qCmS||0|Vg505~-BO*c^sT~|h9I0j{7
+zY0gh!`7+ZgQ!Ad%dBN)st6xGL9+Mb{edSozd`QTf96<O#5K3SZrywwm)L>ED0(+eu
+UP;;=n=Wk8z=<c7Nqkp6S0Gq?|SO5S3
+

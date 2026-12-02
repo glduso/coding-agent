@@ -1,0 +1,122 @@
+diff --git a/seaborn/_core/plot.py b/seaborn/_core/plot.py
+index 4f0290a..94b0703 100644
+--- a/seaborn/_core/plot.py
++++ b/seaborn/_core/plot.py
+@@ -879,6 +879,7 @@ class Plotter:
+             tuple[str, str | int], list[Artist], list[str],
+         ]] = []
+         self._scales: dict[str, Scale] = {}
++        self._nominal_scales: dict[str, bool] = {}
+ 
+     def save(self, loc, **kwargs) -> Plotter:  # TODO type args
+         kwargs.setdefault("dpi", 96)
+@@ -1252,6 +1253,14 @@ class Plotter:
+             else:
+                 self._scales[var] = scale._setup(var_df[var], prop)
+ 
++            if axis is not None and var == coord:
++                # Record whether this coordinate uses a nominal scale, so that the
++                # axis can be drawn in the same way as in categorical plots. This
++                # is stored per subplot key (see _finalize_figure).
++                from seaborn._core.scales import Nominal
++                for view in subplots:
++                    self._nominal_scales[view[axis]] = isinstance(scale, Nominal)
++
+             # Everything below here applies only to coordinate variables
+             # We additionally skip it when we're working with a value
+             # that is derived from a coordinate we've already processed.
+@@ -1644,6 +1653,47 @@ class Plotter:
+                         hi = cast(float, hi) + 0.5
+                     ax.set(**{f"{axis}lim": (lo, hi)})
+ 
++        for sub in self._subplots:
++            ax = sub["ax"]
++
++            # Handle nominal scales like the categorical axis in categorical plots,
++            # where the axis is drawn to +/- 0.5 of the first and last tick, the
++            # grid is turned off, and the axis is inverted when nominal is on y.
++
++            if self._nominal_scales.get(sub["x"], False):
++                self._finalize_nominal_axis(ax, "x", sub["x"] in p._limits)
++
++            if self._nominal_scales.get(sub["y"], False):
++                self._finalize_nominal_axis(ax, "y", sub["y"] in p._limits)
++
+         engine_default = None if p._target is not None else "tight"
+         layout_engine = p._layout_spec.get("engine", engine_default)
+         set_layout_engine(self._figure, layout_engine)
++
++    def _finalize_nominal_axis(
++        self, ax: Axes, axis: str, user_limits: bool,
++    ) -> None:
++
++        # Like the categorical axis in categorical plots:
++        # 1. draw to +/- 0.5 from the first and last tick
++        # 2. don't show a grid for this axis
++        # 3. invert the axis when nominal is on y
++
++        axis_obj = getattr(ax, f"{axis}axis")
++
++        if not user_limits:
++            # Draw to +/- 0.5 from the first and last categorical unit
++            units = getattr(axis_obj.units, "_mapping", {})
++            if units:
++                lo = min(units.values()) - .5
++                hi = max(units.values()) + .5
++                # Turn off autoscaling so the limit machinery does not
++                # override the explicitly chosen view interval
++                setattr(ax, f"autoscale_{axis}on", False)
++                getattr(ax, f"set_{axis}lim")(lo, hi)
++
++        # Do this after setting the limits, because that would reset the grid state
++        ax.grid(False, axis=axis)
++
++        if axis == "y":
++            ax.invert_yaxis()
+diff --git a/tests/_core/test_plot.py b/tests/_core/test_plot.py
+index 03a6491..c85862f 100644
+--- a/tests/_core/test_plot.py
++++ b/tests/_core/test_plot.py
+@@ -441,6 +441,42 @@ class TestScaling:
+         level_map = {x: float(i) for i, x in enumerate(levels)}
+         assert_vector_equal(m.passed_data[0]["x"], long_df[col].map(level_map))
+ 
++    def test_nominal_axis_limits(self):
++
++        p = Plot(x=["a", "b", "c"]).plot()
++        ax = p._figure.axes[0]
++        assert ax.get_xlim() == (-.5, 2.5)
++
++    def test_explicit_nominal_axis_limits(self):
++
++        p = Plot(x=[1, 2, 3]).scale(x=Nominal()).plot()
++        ax = p._figure.axes[0]
++        assert ax.get_xlim() == (-.5, 2.5)
++
++    def test_nominal_axis_grid(self):
++
++        p = Plot(x=["a", "b", "c"], y=[1, 2, 3]).plot()
++        ax = p._figure.axes[0]
++        assert not any(line.get_visible() for line in ax.get_xgridlines())
++
++    def test_nominal_axis_inverted_on_y(self):
++
++        p = Plot(x=[1, 2, 3], y=["a", "b", "c"]).plot()
++        ax = p._figure.axes[0]
++        assert ax.get_ylim() == (2.5, -.5)
++
++    def test_nominal_axis_with_limit(self):
++
++        p = Plot(x=["a", "b", "c"]).limit(x=("a", "b")).plot()
++        ax = p._figure.axes[0]
++        assert ax.get_xlim() == (-.5, 1.5)
++
++    def test_nominal_axis_does_not_reset_continuous(self):
++
++        p = Plot(x=[1, 2, 3], y=[1, 2, 3]).plot()
++        ax = p._figure.axes[0]
++        assert ax.get_xlim() != (-.5, 2.5)
++
+     def test_mark_data_from_datetime(self, long_df):
+ 
+         col = "t"

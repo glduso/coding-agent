@@ -1,0 +1,48 @@
+diff --git a/sympy/core/function.py b/sympy/core/function.py
+index 1b8005e..f1826fb 100644
+--- a/sympy/core/function.py
++++ b/sympy/core/function.py
+@@ -507,9 +507,19 @@ def _eval_evalf(self, prec):
+             func = getattr(mpmath, fname)
+         except (AttributeError, KeyError):
+             try:
+-                return Float(self._imp_(*self.args), prec)
++                result = sympify(self._imp_(*self.args))
+             except (AttributeError, TypeError, ValueError):
+                 return
++            # The implementation may return a (possibly unevaluated) sympy
++            # expression, so evalf has to be applied recursively to it before
++            # it can be converted to a Float.
++            result = result.n(prec)
++            if result.free_symbols:
++                # Not numerically computable, leave the expression alone.
++                return
++            if isinstance(result, Tuple):
++                return Tuple(*[Float(arg, prec) for arg in result])
++            return Float(result, prec)
+ 
+         # Convert all args to mpf or mpc
+         # Convert the arguments to *higher* precision than requested for the
+diff --git a/sympy/utilities/tests/test_lambdify.py b/sympy/utilities/tests/test_lambdify.py
+index d8a1a68..50a1e7f 100644
+--- a/sympy/utilities/tests/test_lambdify.py
++++ b/sympy/utilities/tests/test_lambdify.py
+@@ -629,6 +629,18 @@ def myfunc(a):
+         assert expr == f(val)
+ 
+ 
++def test_imps_evalf():
++    # evalf of an implemented function calls the implementation and evalf
++    # is applied recursively to its result.
++    # See: https://github.com/sympy/sympy/issues/12096
++    f = implemented_function('f', lambda x: x**2)
++    g = implemented_function('g', lambda x: 2*x)
++    assert Float(f(2).evalf(), 15) == 4.0
++    assert Float(g(2).evalf(), 15) == 4.0
++    assert Float(f(g(2)).evalf(), 15) == 16.0
++    assert Float((f(2) + g(2)).evalf(), 15) == 8.0
++
++
+ def test_imps_wrong_args():
+     raises(ValueError, lambda: implemented_function(sin, lambda x: x))
+ 

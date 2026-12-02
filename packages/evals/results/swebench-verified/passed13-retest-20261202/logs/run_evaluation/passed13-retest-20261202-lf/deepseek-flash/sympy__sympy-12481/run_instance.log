@@ -1,0 +1,130 @@
+2026-12-02 10:56:46,539 - INFO - Creating container for sympy__sympy-12481...
+2026-12-02 10:56:46,560 - INFO - Container for sympy__sympy-12481 created: 14f077502396789f5a31d29f3226750fc9019da111dd1d82b8d8ca5dd6f3bf2e
+2026-12-02 10:56:46,640 - INFO - Container for sympy__sympy-12481 started: 14f077502396789f5a31d29f3226750fc9019da111dd1d82b8d8ca5dd6f3bf2e
+2026-12-02 10:56:46,640 - INFO - Intermediate patch for sympy__sympy-12481 written to logs\run_evaluation\passed13-retest-20261202-lf\deepseek-flash\sympy__sympy-12481\patch.diff, now applying to container...
+2026-12-02 10:56:46,718 - INFO - >>>>> Applied Patch:
+Checking patch sympy/combinatorics/permutations.py...
+warning: sympy/combinatorics/permutations.py has type 100755, expected 100644
+Checking patch sympy/combinatorics/tests/test_permutations.py...
+warning: sympy/combinatorics/tests/test_permutations.py has type 100755, expected 100644
+Applied patch sympy/combinatorics/permutations.py cleanly.
+Applied patch sympy/combinatorics/tests/test_permutations.py cleanly.
+
+2026-12-02 10:56:47,089 - INFO - Git diff before:
+diff --git a/sympy/combinatorics/permutations.py b/sympy/combinatorics/permutations.py
+index 136ed5a47..6fdd4b729 100755
+--- a/sympy/combinatorics/permutations.py
++++ b/sympy/combinatorics/permutations.py
+@@ -895,12 +895,8 @@ def __new__(cls, *args, **kwargs):
+         # counting starts from 1.
+ 
+         temp = flatten(args)
+-        if has_dups(temp):
+-            if is_cycle:
+-                raise ValueError('there were repeated elements; to resolve '
+-                'cycles use Cycle%s.' % ''.join([str(tuple(c)) for c in args]))
+-            else:
+-                raise ValueError('there were repeated elements.')
++        if has_dups(temp) and not is_cycle:
++            raise ValueError('there were repeated elements.')
+         temp = set(temp)
+ 
+         if not is_cycle and \
+@@ -910,7 +906,8 @@ def __new__(cls, *args, **kwargs):
+ 
+         if is_cycle:
+             # it's not necessarily canonical so we won't store
+-            # it -- use the array form instead
++            # it -- use the array form instead; non-disjoint cycles
++            # are applied in the order given (left to right)
+             c = Cycle()
+             for ci in args:
+                 c = c(*ci)
+diff --git a/sympy/combinatorics/tests/test_permutations.py b/sympy/combinatorics/tests/test_permutations.py
+index 7f8cd572e..a7d519063 100755
+--- a/sympy/combinatorics/tests/test_permutations.py
++++ b/sympy/combinatorics/tests/test_permutations.py
+@@ -349,12 +349,41 @@ def test_args():
+     raises(ValueError, lambda: Permutation([[1, 2], 0]))
+            # enclosing brackets needed on 0
+     raises(ValueError, lambda: Permutation([1, 1, 0]))
+-    raises(ValueError, lambda: Permutation([[1], [1, 2]]))
++    # non-disjoint cycles are allowed and are applied in the order
++    # given; a repeated element no longer raises an error
++    assert Permutation([[1], [1, 2]]) == Permutation([[1, 2]]) == \
++        Permutation([0, 2, 1])
++    assert Permutation([[0, 1], [0, 1]]) == Permutation([0, 1])
+     raises(ValueError, lambda: Permutation([4, 5], size=10))  # where are 0-3?
+     # but this is ok because cycles imply that only those listed moved
+     assert Permutation(4, 5) == Permutation([0, 1, 2, 3, 5, 4])
+ 
+ 
++def test_non_disjoint_cycles():
++    # non-disjoint cycles are applied in the order given and the
++    # resulting permutation is returned instead of raising an error
++    assert Permutation([[0, 1], [0, 1]]) == Permutation([0, 1])
++    assert Permutation([[0, 1], [0, 1]]).array_form == [0, 1]
++    assert Permutation([[0, 1], [0, 1]]).is_Identity
++
++    # the order of the cycles matters: [[0, 1], [1, 2]] applies (0 1)
++    # and then (1 2), i.e. 0 -> 1 -> 2, 1 -> 0, 2 -> 1
++    assert Permutation([[0, 1], [1, 2]]).array_form == [2, 0, 1]
++    assert Permutation([[1, 2], [0, 1]]).array_form == [1, 2, 0]
++
++    # consecutive products agree with building up the result one cycle
++    # at a time from the left
++    for cycles in ([[0, 1], [1, 2]], [[0, 1, 2], [1, 2, 3]],
++            [[1, 3], [2, 4], [1, 2]], [[0, 2], [1, 2], [3, 4]]):
++        c = Cycle()
++        for ci in cycles:
++            c = c(*ci)
++        assert Permutation(cycles).array_form == c.list()
++
++    # repeated elements in array form are still rejected
++    raises(ValueError, lambda: Permutation([1, 1, 0]))
++
++
+ def test_Cycle():
+     assert str(Cycle()) == '()'
+     assert Cycle(Cycle(1,2)) == Cycle(1, 2)
+2026-12-02 10:56:47,089 - INFO - Eval script for sympy__sympy-12481 written to logs\run_evaluation\passed13-retest-20261202-lf\deepseek-flash\sympy__sympy-12481\eval.sh; copying to container...
+2026-12-02 10:56:49,553 - INFO - Test runtime: 2.42 seconds
+2026-12-02 10:56:49,554 - INFO - Test output for sympy__sympy-12481 written to logs\run_evaluation\passed13-retest-20261202-lf\deepseek-flash\sympy__sympy-12481\test_output.txt
+2026-12-02 10:56:49,585 - INFO - Git diff after:
+diff --git a/sympy/combinatorics/permutations.py b/sympy/combinatorics/permutations.py
+index 136ed5a47..6fdd4b729 100755
+--- a/sympy/combinatorics/permutations.py
++++ b/sympy/combinatorics/permutations.py
+@@ -895,12 +895,8 @@ def __new__(cls, *args, **kwargs):
+         # counting starts from 1.
+ 
+         temp = flatten(args)
+-        if has_dups(temp):
+-            if is_cycle:
+-                raise ValueError('there were repeated elements; to resolve '
+-                'cycles use Cycle%s.' % ''.join([str(tuple(c)) for c in args]))
+-            else:
+-                raise ValueError('there were repeated elements.')
++        if has_dups(temp) and not is_cycle:
++            raise ValueError('there were repeated elements.')
+         temp = set(temp)
+ 
+         if not is_cycle and \
+@@ -910,7 +906,8 @@ def __new__(cls, *args, **kwargs):
+ 
+         if is_cycle:
+             # it's not necessarily canonical so we won't store
+-            # it -- use the array form instead
++            # it -- use the array form instead; non-disjoint cycles
++            # are applied in the order given (left to right)
+             c = Cycle()
+             for ci in args:
+                 c = c(*ci)
+2026-12-02 10:56:49,585 - INFO - Git diff changed after running eval script
+2026-12-02 10:56:49,585 - INFO - Grading answer for sympy__sympy-12481...
+2026-12-02 10:56:49,598 - INFO - report: {'sympy__sympy-12481': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['test_args'], 'failure': []}, 'PASS_TO_PASS': {'success': ['test_Permutation', 'test_josephus', 'test_ranking', 'test_mul', 'test_Cycle', 'test_from_sequence', 'test_printing_cyclic'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for sympy__sympy-12481: resolved: True
+2026-12-02 10:56:49,598 - INFO - Attempting to stop container sweb.eval.sympy__sympy-12481.passed13-retest-20261202-lf...
+2026-12-02 10:57:04,798 - INFO - Container sweb.eval.sympy__sympy-12481.passed13-retest-20261202-lf stopped successfully.
+2026-12-02 10:57:04,798 - INFO - Attempting to remove container sweb.eval.sympy__sympy-12481.passed13-retest-20261202-lf...
+2026-12-02 10:57:04,849 - INFO - Container sweb.eval.sympy__sympy-12481.passed13-retest-20261202-lf removed successfully.

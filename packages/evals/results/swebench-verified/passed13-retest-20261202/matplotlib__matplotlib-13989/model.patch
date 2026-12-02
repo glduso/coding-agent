@@ -1,0 +1,59 @@
+diff --git a/lib/matplotlib/axes/_axes.py b/lib/matplotlib/axes/_axes.py
+index 4b73d52..bc5461a 100644
+--- a/lib/matplotlib/axes/_axes.py
++++ b/lib/matplotlib/axes/_axes.py
+@@ -6686,7 +6686,7 @@ optional.
+ 
+         density = bool(density) or bool(normed)
+         if density and not stacked:
+-            hist_kwargs = dict(density=density)
++            hist_kwargs['density'] = density
+ 
+         # List to store all the top coordinates of the histograms
+         tops = []
+diff --git a/lib/matplotlib/tests/test_axes.py b/lib/matplotlib/tests/test_axes.py
+index cff4325..51b3d40 100644
+--- a/lib/matplotlib/tests/test_axes.py
++++ b/lib/matplotlib/tests/test_axes.py
+@@ -1699,6 +1699,23 @@ def test_hist_unequal_bins_density():
+     assert_allclose(mpl_heights, np_heights)
+ 
+ 
++def test_hist_range_density():
++    # range should be respected even when density=True
++    # https://github.com/matplotlib/matplotlib/issues/13989
++    rng = np.random.RandomState(19680801)
++    data = rng.rand(10)
++    counts, bins, _ = plt.hist(data, "auto", range=(0, 1), density=True)
++    assert bins[0] == 0
++    assert bins[-1] == 1
++    assert_allclose(np.sum(counts * np.diff(bins)), 1, rtol=1e-10)
++
++    # same with an explicit number of bins
++    counts, bins, _ = plt.hist(data, 5, range=(0, 1), density=True)
++    assert bins[0] == 0
++    assert bins[-1] == 1
++    assert_allclose(np.sum(counts * np.diff(bins)), 1, rtol=1e-10)
++
++
+ def test_hist_datetime_datasets():
+     data = [[datetime.datetime(2017, 1, 1), datetime.datetime(2017, 1, 1)],
+             [datetime.datetime(2017, 1, 1), datetime.datetime(2017, 1, 2)]]
+diff --git a/repro_13989.py b/repro_13989.py
+new file mode 100644
+index 0000000..9940163
+--- /dev/null
++++ b/repro_13989.py
+@@ -0,0 +1,12 @@
++import numpy as np
++import matplotlib
++matplotlib.use("Agg")
++import matplotlib.pyplot as plt
++
++np.random.seed(0)
++data = np.random.rand(10)
++fig, ax = plt.subplots()
++for dens in (False, True):
++    ax.cla()
++    _, bins, _ = ax.hist(data, "auto", range=(0, 1), density=dens)
++    print("density=%s bins[0]=%r bins[-1]=%r" % (dens, bins[0], bins[-1]))

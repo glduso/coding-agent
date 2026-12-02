@@ -1,0 +1,46 @@
+diff --git a/lib/matplotlib/axes/_axes.py b/lib/matplotlib/axes/_axes.py
+index 4b73d52..2b74413 100644
+--- a/lib/matplotlib/axes/_axes.py
++++ b/lib/matplotlib/axes/_axes.py
+@@ -6684,9 +6684,13 @@ optional.
+         else:
+             hist_kwargs['range'] = bin_range
+ 
++        # When we have multiple datasets, we already computed the bins
++        # explicitly above, so ``range`` is not needed by np.histogram.
++        # For a single dataset (or when explicitly given bins), we must
++        # keep passing ``range`` to np.histogram, even in density mode.
+         density = bool(density) or bool(normed)
+         if density and not stacked:
+-            hist_kwargs = dict(density=density)
++            hist_kwargs['density'] = density
+ 
+         # List to store all the top coordinates of the histograms
+         tops = []
+diff --git a/lib/matplotlib/tests/test_axes.py b/lib/matplotlib/tests/test_axes.py
+index cff4325..e63c68c 100644
+--- a/lib/matplotlib/tests/test_axes.py
++++ b/lib/matplotlib/tests/test_axes.py
+@@ -3157,6 +3157,22 @@ def test_hist_normed_density(normed, density):
+         ax.hist((d1, d2), stacked=True, normed=normed, density=density)
+ 
+ 
++def test_hist_density_range():
++    # Test that density=True does not ignore the range keyword (issue #13986)
++    np.random.seed(19680801)
++    # range must be respected when bins is a string
++    _, bins, _ = plt.hist(np.random.rand(10), bins='auto', range=(0, 1),
++                          density=True)
++    assert bins[0] == 0
++    assert bins[-1] == 1
++    # ... and also when bins is an integer
++    _, bins, _ = plt.hist(np.random.rand(10), bins=5, range=(0, 1),
++                          density=True)
++    assert bins[0] == 0
++    assert bins[-1] == 1
++    plt.close('all')
++
++
+ @image_comparison(baseline_images=['hist_step_bottom'], extensions=['png'],
+                   remove_text=True)
+ def test_hist_step_bottom():

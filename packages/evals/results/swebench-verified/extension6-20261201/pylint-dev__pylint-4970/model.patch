@@ -1,0 +1,72 @@
+diff --git a/pylint/checkers/similar.py b/pylint/checkers/similar.py
+index c65b1c8..8d36ebb 100644
+--- a/pylint/checkers/similar.py
++++ b/pylint/checkers/similar.py
+@@ -471,6 +471,9 @@ class Similar:
+         Last regroups all successive couples in a bigger one. It allows to take into account common chunk of lines that have more
+         than the minimal number of successive lines required.
+         """
++        if self.min_lines <= 0:
++            return
++
+         hash_to_index_1: HashToIndex_T
+         hash_to_index_2: HashToIndex_T
+         index_to_lines_1: IndexToLines_T
+@@ -830,6 +833,10 @@ class SimilarChecker(BaseChecker, Similar, MapReduceMixin):
+ 
+     def close(self):
+         """compute and display similarities on closing (i.e. end of parsing)"""
++        if self.min_lines <= 0:
++            # A non-positive value disables the duplicate code check entirely.
++            return
++
+         total = sum(len(lineset) for lineset in self.linesets)
+         duplicated = 0
+         stats = self.stats
+diff --git a/tests/checkers/unittest_similar.py b/tests/checkers/unittest_similar.py
+index 4ddf202..0c09163 100644
+--- a/tests/checkers/unittest_similar.py
++++ b/tests/checkers/unittest_similar.py
+@@ -502,3 +502,42 @@ def test_get_map_data() -> None:
+         # There doesn't seem to be a faster way of doing this, yet.
+         lines = (linespec.text for linespec in lineset_obj.stripped_lines)
+         assert tuple(expected_lines) == tuple(lines)
++
++
++def test_set_duplicate_lines_to_zero() -> None:
++    """Setting min-similarity-lines to 0 disables the duplicate code check."""
++    output = StringIO()
++    with redirect_stdout(output), pytest.raises(SystemExit) as ex:
++        similar.Run(["--duplicates=0", SIMILAR1, SIMILAR2])
++    assert ex.value.code == 0
++    assert (
++        output.getvalue().strip()
++        == """
++TOTAL lines=62 duplicates=0 percent=0.00
++""".strip()
++    )
++
++
++def test_min_similarity_lines_zero_creates_no_duplicate_code_message() -> None:
++    """A min-similarity-lines of 0 should not emit any R0801 message."""
++    linter = PyLinter(reporter=Reporter())
++    sim = similar.SimilarChecker(linter)
++    linter.register_checker(sim)
++    sim.set_option("min-similarity-lines", 0)
++    assert sim.min_lines == 0
++
++    # The similarity computation is fully skipped when min_lines is not positive.
++    linter.open()
++    sim.open()
++    for source_fname in (
++        str(INPUT / "similar_lines_a.py"),
++        str(INPUT / "similar_lines_b.py"),
++    ):
++        with open(source_fname, encoding="utf-8") as stream:
++            sim.append_stream(source_fname, stream)
++    sim.close()
++
++    duplicate_code_msgs = [
++        message for message in linter.reporter.messages if message.msg_id == "R0801"
++    ]
++    assert duplicate_code_msgs == []

@@ -1,0 +1,65 @@
+2026-12-01 16:49:09,400 - INFO - Creating container for psf__requests-1142...
+2026-12-01 16:49:09,478 - INFO - Container for psf__requests-1142 created: edc956ac74e94689364d4fbc69286b5ac543c6dca7ab945d6e815479935d3ae5
+2026-12-01 16:49:09,634 - INFO - Container for psf__requests-1142 started: edc956ac74e94689364d4fbc69286b5ac543c6dca7ab945d6e815479935d3ae5
+2026-12-01 16:49:09,634 - INFO - Intermediate patch for psf__requests-1142 written to logs\run_evaluation\pilot5-20261201\deepseek-flash\psf__requests-1142\patch.diff, now applying to container...
+2026-12-01 16:49:09,765 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-01 16:49:09,886 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-01 16:49:09,997 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-01 16:49:10,108 - INFO - >>>>> Applied Patch:
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file requests/models.py
+
+2026-12-01 16:49:10,161 - INFO - Git diff before:
+diff --git a/requests/models.py b/requests/models.py
+index 9926045..dbf7873 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -386,7 +386,6 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+         self.body = body
+ 
+     def prepare_content_length(self, body):
+-        self.headers['Content-Length'] = '0'
+         if hasattr(body, 'seek') and hasattr(body, 'tell'):
+             body.seek(0, 2)
+             self.headers['Content-Length'] = str(body.tell())
+@@ -409,6 +408,8 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+ 
+             # Recompute Content-Length
+             self.prepare_content_length(self.body)
++            if 'Content-Length' not in self.headers:
++                self.headers.pop('Content-Length', None)
+ 
+     def prepare_cookies(self, cookies):
+         """Prepares the given HTTP cookie data."""
+2026-12-01 16:49:10,162 - INFO - Eval script for psf__requests-1142 written to logs\run_evaluation\pilot5-20261201\deepseek-flash\psf__requests-1142\eval.sh; copying to container...
+2026-12-01 16:49:11,852 - INFO - Test runtime: 1.61 seconds
+2026-12-01 16:49:11,852 - INFO - Test output for psf__requests-1142 written to logs\run_evaluation\pilot5-20261201\deepseek-flash\psf__requests-1142\test_output.txt
+2026-12-01 16:49:11,902 - INFO - Git diff after:
+diff --git a/requests/models.py b/requests/models.py
+index 9926045..dbf7873 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -386,7 +386,6 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+         self.body = body
+ 
+     def prepare_content_length(self, body):
+-        self.headers['Content-Length'] = '0'
+         if hasattr(body, 'seek') and hasattr(body, 'tell'):
+             body.seek(0, 2)
+             self.headers['Content-Length'] = str(body.tell())
+@@ -409,6 +408,8 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+ 
+             # Recompute Content-Length
+             self.prepare_content_length(self.body)
++            if 'Content-Length' not in self.headers:
++                self.headers.pop('Content-Length', None)
+ 
+     def prepare_cookies(self, cookies):
+         """Prepares the given HTTP cookie data."""
+2026-12-01 16:49:11,902 - INFO - Grading answer for psf__requests-1142...
+2026-12-01 16:49:11,918 - INFO - report: {'psf__requests-1142': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': False, 'resolved': False, 'infra_failure': False}}
+Result for psf__requests-1142: resolved: False
+2026-12-01 16:49:11,919 - INFO - Attempting to stop container sweb.eval.psf__requests-1142.pilot5-20261201...
+2026-12-01 16:49:27,153 - INFO - Container sweb.eval.psf__requests-1142.pilot5-20261201 stopped successfully.
+2026-12-01 16:49:27,153 - INFO - Attempting to remove container sweb.eval.psf__requests-1142.pilot5-20261201...
+2026-12-01 16:49:27,216 - INFO - Container sweb.eval.psf__requests-1142.pilot5-20261201 removed successfully.

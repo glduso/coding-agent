@@ -1,0 +1,125 @@
+diff --git a/astropy/nddata/mixins/ndarithmetic.py b/astropy/nddata/mixins/ndarithmetic.py
+index 4153dfc..d0edc88 100644
+--- a/astropy/nddata/mixins/ndarithmetic.py
++++ b/astropy/nddata/mixins/ndarithmetic.py
+@@ -512,19 +512,27 @@ class NDArithmeticMixin:
+             If neither had a mask ``None`` is returned. Otherwise
+             ``handle_mask`` must create (and copy) the returned mask.
+         """
+-        # If only one mask is present we need not bother about any type checks
+-        if (
+-            self.mask is None and operand is not None and operand.mask is None
+-        ) or handle_mask is None:
++        # If handle_mask is None, the result has no mask at all.
++        if handle_mask is None:
++            return None
++
++        # Determine the masks of the operands (a missing operand means the
++        # operation was performed with a scalar or on a single operand).
++        self_mask = self.mask
++        operand_mask = operand.mask if operand is not None else None
++
++        # If only one mask is present we need not bother about any type checks,
++        # the existing mask is simply copied over to the result.
++        if self_mask is None and operand_mask is None:
+             return None
+-        elif self.mask is None and operand is not None:
++        elif self_mask is None:
+             # Make a copy so there is no reference in the result.
+-            return deepcopy(operand.mask)
+-        elif operand is None:
+-            return deepcopy(self.mask)
++            return deepcopy(operand_mask)
++        elif operand_mask is None:
++            return deepcopy(self_mask)
+         else:
+             # Now lets calculate the resulting mask (operation enforces copy)
+-            return handle_mask(self.mask, operand.mask, **kwds)
++            return handle_mask(self_mask, operand_mask, **kwds)
+ 
+     def _arithmetic_wcs(self, operation, operand, compare_wcs, **kwds):
+         """
+diff --git a/astropy/nddata/mixins/tests/test_ndarithmetic.py b/astropy/nddata/mixins/tests/test_ndarithmetic.py
+index 8c46115..0a6280e 100644
+--- a/astropy/nddata/mixins/tests/test_ndarithmetic.py
++++ b/astropy/nddata/mixins/tests/test_ndarithmetic.py
+@@ -1299,6 +1299,38 @@ def test_psf_warning():
+         ndd1.add(ndd1)
+ 
+ 
++def test_arithmetics_masked_or_only_one_mask():
++    # Regression test for gh-14995: with ``handle_mask=np.bitwise_or`` the
++    # existing mask should simply be copied when one of the operands has no
++    # mask (or when the second operand is a scalar).
++    array = np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]])
++    mask = np.array([[0, 1, 64], [8, 0, 1], [2, 1, 0]])
++    nd_nomask = NDDataRef(array)
++    nd_mask = NDDataRef(array, mask=mask)
++
++    # no mask with a scalar or with another mask-less operand
++    assert nd_nomask.multiply(1.0, handle_mask=np.bitwise_or).mask is None
++    assert nd_nomask.multiply(nd_nomask, handle_mask=np.bitwise_or).mask is None
++
++    # only one mask: it should be copied to the result
++    result = nd_mask.multiply(1.0, handle_mask=np.bitwise_or)
++    assert_array_equal(result.mask, mask)
++    # the result mask must not be a reference to the original one
++    assert result.mask is not mask
++
++    result = nd_mask.multiply(nd_nomask, handle_mask=np.bitwise_or)
++    assert_array_equal(result.mask, mask)
++    assert result.mask is not mask
++
++    result = nd_nomask.multiply(nd_mask, handle_mask=np.bitwise_or)
++    assert_array_equal(result.mask, mask)
++    assert result.mask is not mask
++
++    # both masks are present
++    result = nd_mask.multiply(nd_mask, handle_mask=np.bitwise_or)
++    assert_array_equal(result.mask, mask)
++
++
+ def test_raise_method_not_supported():
+     ndd1 = NDDataArithmetic(np.zeros(3), uncertainty=StdDevUncertainty(np.zeros(3)))
+     ndd2 = NDDataArithmetic(np.ones(3), uncertainty=StdDevUncertainty(np.ones(3)))
+diff --git a/astropy/wcs/__pycache__/docstrings.cpython-39.pyc b/astropy/wcs/__pycache__/docstrings.cpython-39.pyc
+index 9f9c06129adf420f090dbe948901ca146f05abb3..f417e54cc0896417f09050f5aaf1299745285db0 100644
+GIT binary patch
+delta 1348
+zcmX|BO^YN&5Vg8$vU+;D1(89#Djqz@&Nj>LdJqwhA}THjgHU8;Wp&j|Rb_5wR)6fJ
+z5B>xX^B=qkLjMRap5q^Q61=Pz!53M*_95d%W^_d4%NO<6>+GM`*;1}ni?{Im=#RJW
+ze_j5PEk1Y@v=61O9{qI6PNyvS_>&{$vM{dFj#jek3fu12JL9^FQrQKXNlSBS&k?E8
+z9f>b>XI)R?TX)AcmE)eo7vr9th1|Ek2nVY@B_-wM`Jc<uj6>xM)o683vl3a$nDrWk
+zXR4wLRcX|NsoOoB!aDgad5;7NvVWll*=rcn$vr)M{v>(-$Q~M}Oc{GXq^(;2_-xlW
+zjCYzV*A0a!J#UyG+2D$7wz9ijMpFb?a`P9;AJEQ);{Iu_#!}Z(aoKTb15zJiGg&2r
+zy#3~iO|c85bdGX3T5dNJ;Ccc(v30(egsa24?QtIM<2PVUS=IKQu7CdS_WDTk%8ygO
+zxqdmeg8{XAA3D8_7A#N>-{~GH0k-IOS+_$~@Z;^2r<98>HaZlhuDuR)$#`N{Ftmy$
+ziyoto)Q!Z`RCHWSpe^nsT}B*9yZRrtD9a9##8|6h?7Z2WX=a4dARuXJ)%F{(UGy?I
+zbTx-Gn8^brUr~0Ct|{$gpd5=eou;Dz0{Pe;HYBjHlXqr_$H~`}KyN)XnfAyh`n!rb
+zXUi2c7KwWYil^D2;DT8aIN4}JGkZg+U3*&CCsF0KQP@P7ZQ2{kS@`er-U<kPziIm6
+z_ovBcICrwr{@?*HLbZE2ft}n^>dcPjjvvnHno_^E^zi&y^5KyL9-y!wI$DJK7QKIu
+z<qD`kxizaXI@|!)7v3s<!^~T)DCd>y!VS=w2j;s*;GIIsv7{6VCh=mDu?US0@`f&d
+z45nx_`i7>NR!uq6&&l(x?&PrPA~2j^U?;W@5#6RgKuH2i9B^nH&ROWMycr#a;^FD@
+z<WJlX+?RTK1C0k|pVNp^Tca8hcax0+!hsQRWCR?Vhqj-ng|2IBa5)B5>uAnLarkoE
+zY1?SLXYfHfd?{ef3#cRDCe~wKIhHja6UIsA%<(f2OJESEATW*8V9~e|bDi%|b96lC
+OuWaM#^!KO9zsY~8Q7zm6
+
+delta 1359
+zcmX|BO^e({5Vb~HX?AwzV23^AoKp^l^<WbFV2sHz1Pn0*ihyXfS|g1mb-TMYABHdn
+z|A_q$xdj4y^^eF&{~)Iv9S8xxYK^^zu2<bP_3`v-|NWT!^D$Y9)oO7Mf6wo|+y1fq
+zJ&C@4{~@{ikVM};JW(ccZA)coCE7MO&0)RQwk^k4w0@ikLvvxy5wTP)r9Y_F*pAYd
+zb_<KR;Xvt&;lP&*acErbk4CvMDkv+?zg!l2=u4N&TFKYrtU%TxWW82)oXL_dWT{%u
+zrfLp!_uD%9GdfX<g7C)+*^5r$Rks4gVEUmOGpRcxtYXmbl;xjm%rYiYn<K(Z*|<k%
+zyT)S}b1rS$=elrwp}k;(soCsAOUqz#FA8(QKo`;-(c*>VnP@JDLRCU?D?{IS<UWQ5
+zlTskl6`%Ru7s6V~;3%=%On~d9xCztnr~<C?>!!ndu#Y~2^_Y}R=ji(O<%8(@MDx-O
+zQ^T2hGc>&h1M1*gwF?%^PzK+s4mkn91TCwkFLVB&d+ElQIbCd&&vjKf<>`{~#CXck
+zNSZ8~3_eoV0-vj-(_#Wmz7=#CaA57~3v5u99V7{{MuymVy*cyD2&D^1qM=pOZ9sS4
+z32)KW9CBeMk7M-Xn7l^U6t}`thQsJq(J2K2`MB;kl;U6~Yjw}hWAxJ)L4zH18h6N-
+zcH5FkXUi267LL6S@zboAa6v7lc-bgTGjl_+Svy*o$3gj(mbjFZn7X;4jF;gnzFPsI
+z@6S!&{`Fn-4DVKy${ihma=x-}Ca@Q~F}8Y7bITvjs)}N_Hgx;q`{)~J8Xq7xAUart
+zx(2=fjN=L@N4Yi2F*w`+*H4|1tenIdB`M>R>%#RAngeEi1>mei%ApuzNSM-B&@nHo
+zuay@!bor~-d9BblG|jXs%9wr@NVZe0=r?Tun)9c)LHlD25mEdLjuZ#yiy?A2XQjV&
+zdaziE+viWBzcC@WFVyr66h0{X%tBfyqh(F$cCukZI4}T?41hy3-*gkT&~;@rhGS4R
+zmgf8vmM=4{GPUCAoEN<Qu=*9$;W3GE*jJ8a&4+}%$pM7_1EB;qaS8&{NDUUXEwI<w
+U0W}B9d;Zqcj_&?@8vP%A0;`hpTL1t6
+

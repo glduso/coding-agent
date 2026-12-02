@@ -1,0 +1,145 @@
+2026-12-01 23:31:05,262 - INFO - Creating container for pylint-dev__pylint-4970...
+2026-12-01 23:31:05,314 - INFO - Container for pylint-dev__pylint-4970 created: 9665352a42f483734810921a690f4bb0ba01495f9b25c95c3a45de2140cd1c97
+2026-12-01 23:31:05,466 - INFO - Container for pylint-dev__pylint-4970 started: 9665352a42f483734810921a690f4bb0ba01495f9b25c95c3a45de2140cd1c97
+2026-12-01 23:31:05,467 - INFO - Intermediate patch for pylint-dev__pylint-4970 written to logs\run_evaluation\guards-pylint-1201-lf\deepseek-flash\pylint-dev__pylint-4970\patch.diff, now applying to container...
+2026-12-01 23:31:05,649 - INFO - >>>>> Applied Patch:
+Checking patch ChangeLog...
+Checking patch pylint/checkers/similar.py...
+Checking patch tests/checkers/unittest_similar.py...
+Applied patch ChangeLog cleanly.
+Applied patch pylint/checkers/similar.py cleanly.
+Applied patch tests/checkers/unittest_similar.py cleanly.
+
+2026-12-01 23:31:06,306 - INFO - Git diff before:
+diff --git a/ChangeLog b/ChangeLog
+index 97af302a..add3a538 100644
+--- a/ChangeLog
++++ b/ChangeLog
+@@ -13,6 +13,11 @@ Release date: TBA
+ * The python3 porting mode checker and it's ``py3k`` option were removed. You can still find it in older pylint
+   versions.
+ 
++* Setting ``min-similarity-lines`` to ``0`` now disables the duplicate code check instead of reporting
++  every line as duplicated.
++
++  Closes #4970
++
+ * ``raising-bad-type`` is now properly emitted when  raising a string
+ 
+ * Added new extension ``SetMembershipChecker`` with ``use-set-for-membership`` check:
+diff --git a/pylint/checkers/similar.py b/pylint/checkers/similar.py
+index c65b1c89..d57d8325 100644
+--- a/pylint/checkers/similar.py
++++ b/pylint/checkers/similar.py
+@@ -396,6 +396,9 @@ class Similar:
+         """compute similarities in appended files"""
+         no_duplicates: Dict[int, List[Set[LinesChunkLimits_T]]] = defaultdict(list)
+ 
++        if self.min_lines <= 0:
++            return []
++
+         for commonality in self._iter_sims():
+             num = commonality.cmn_lines_nb
+             lineset1 = commonality.fst_lset
+@@ -739,7 +742,8 @@ class SimilarChecker(BaseChecker, Similar, MapReduceMixin):
+                 "default": DEFAULT_MIN_SIMILARITY_LINE,
+                 "type": "int",
+                 "metavar": "<int>",
+-                "help": "Minimum lines number of a similarity.",
++                "help": "Minimum lines number of a similarity. "
++                "Setting it to 0 disables duplicate code detection.",
+             },
+         ),
+         (
+diff --git a/tests/checkers/unittest_similar.py b/tests/checkers/unittest_similar.py
+index 4ddf2029..c059736f 100644
+--- a/tests/checkers/unittest_similar.py
++++ b/tests/checkers/unittest_similar.py
+@@ -371,6 +371,35 @@ TOTAL lines=50 duplicates=14 percent=28.00
+     )
+ 
+ 
++def test_min_similarity_lines_zero_disables_duplicate_code() -> None:
++    """Setting min-similarity-lines to 0 disables the duplicate code check."""
++    output = StringIO()
++    with redirect_stdout(output), pytest.raises(SystemExit) as ex:
++        similar.Run(["--duplicates=0", SIMILAR1, SIMILAR2])
++    assert ex.value.code == 0
++    result = output.getvalue().strip()
++    assert "similar lines in" not in result
++    assert "duplicates=0" in result
++
++
++def test_min_similarity_lines_zero_no_duplicate_code_message() -> None:
++    """No duplicate-code message is reported with min-similarity-lines=0."""
++    linter = PyLinter(reporter=Reporter())
++    checker = similar.SimilarChecker(linter)
++    linter.register_checker(checker)
++    checker.set_option("min-similarity-lines", 0)
++    assert checker.min_lines == 0
++    for filename in (SIMILAR1, SIMILAR2):
++        with open(filename, encoding="utf-8") as stream:
++            checker.append_stream(filename, stream)
++    assert checker._compute_sims() == []
++
++    # The default value must still report the duplicate code.
++    checker.set_option("min-similarity-lines", 4)
++    assert checker.min_lines == 4
++    assert checker._compute_sims() != []
++
++
+ def test_help() -> None:
+     output = StringIO()
+     with redirect_stdout(output):
+2026-12-01 23:31:06,308 - INFO - Eval script for pylint-dev__pylint-4970 written to logs\run_evaluation\guards-pylint-1201-lf\deepseek-flash\pylint-dev__pylint-4970\eval.sh; copying to container...
+2026-12-01 23:31:14,053 - INFO - Test runtime: 7.64 seconds
+2026-12-01 23:31:14,054 - INFO - Test output for pylint-dev__pylint-4970 written to logs\run_evaluation\guards-pylint-1201-lf\deepseek-flash\pylint-dev__pylint-4970\test_output.txt
+2026-12-01 23:31:14,128 - INFO - Git diff after:
+diff --git a/ChangeLog b/ChangeLog
+index 97af302a..add3a538 100644
+--- a/ChangeLog
++++ b/ChangeLog
+@@ -13,6 +13,11 @@ Release date: TBA
+ * The python3 porting mode checker and it's ``py3k`` option were removed. You can still find it in older pylint
+   versions.
+ 
++* Setting ``min-similarity-lines`` to ``0`` now disables the duplicate code check instead of reporting
++  every line as duplicated.
++
++  Closes #4970
++
+ * ``raising-bad-type`` is now properly emitted when  raising a string
+ 
+ * Added new extension ``SetMembershipChecker`` with ``use-set-for-membership`` check:
+diff --git a/pylint/checkers/similar.py b/pylint/checkers/similar.py
+index c65b1c89..d57d8325 100644
+--- a/pylint/checkers/similar.py
++++ b/pylint/checkers/similar.py
+@@ -396,6 +396,9 @@ class Similar:
+         """compute similarities in appended files"""
+         no_duplicates: Dict[int, List[Set[LinesChunkLimits_T]]] = defaultdict(list)
+ 
++        if self.min_lines <= 0:
++            return []
++
+         for commonality in self._iter_sims():
+             num = commonality.cmn_lines_nb
+             lineset1 = commonality.fst_lset
+@@ -739,7 +742,8 @@ class SimilarChecker(BaseChecker, Similar, MapReduceMixin):
+                 "default": DEFAULT_MIN_SIMILARITY_LINE,
+                 "type": "int",
+                 "metavar": "<int>",
+-                "help": "Minimum lines number of a similarity.",
++                "help": "Minimum lines number of a similarity. "
++                "Setting it to 0 disables duplicate code detection.",
+             },
+         ),
+         (
+2026-12-01 23:31:14,128 - INFO - Git diff changed after running eval script
+2026-12-01 23:31:14,128 - INFO - Grading answer for pylint-dev__pylint-4970...
+2026-12-01 23:31:14,143 - INFO - report: {'pylint-dev__pylint-4970': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['tests/checkers/unittest_similar.py::test_set_duplicate_lines_to_zero']}, 'PASS_TO_PASS': {'success': ['tests/checkers/unittest_similar.py::test_ignore_comments', 'tests/checkers/unittest_similar.py::test_ignore_docstrings', 'tests/checkers/unittest_similar.py::test_ignore_imports', 'tests/checkers/unittest_similar.py::test_multiline_imports', 'tests/checkers/unittest_similar.py::test_ignore_multiline_imports', 'tests/checkers/unittest_similar.py::test_ignore_signatures_fail', 'tests/checkers/unittest_similar.py::test_ignore_signatures_pass', 'tests/checkers/unittest_similar.py::test_ignore_signatures_class_methods_fail', 'tests/checkers/unittest_similar.py::test_ignore_signatures_class_methods_pass', 'tests/checkers/unittest_similar.py::test_ignore_signatures_empty_functions_fail', 'tests/checkers/unittest_similar.py::test_ignore_signatures_empty_functions_pass', 'tests/checkers/unittest_similar.py::test_no_hide_code_with_imports', 'tests/checkers/unittest_similar.py::test_ignore_nothing', 'tests/checkers/unittest_similar.py::test_lines_without_meaningful_content_do_not_trigger_similarity', 'tests/checkers/unittest_similar.py::test_help', 'tests/checkers/unittest_similar.py::test_no_args', 'tests/checkers/unittest_similar.py::test_get_map_data'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for pylint-dev__pylint-4970: resolved: False
+2026-12-01 23:31:14,143 - INFO - Attempting to stop container sweb.eval.pylint-dev__pylint-4970.guards-pylint-1201-lf...
+2026-12-01 23:31:29,434 - INFO - Container sweb.eval.pylint-dev__pylint-4970.guards-pylint-1201-lf stopped successfully.
+2026-12-01 23:31:29,434 - INFO - Attempting to remove container sweb.eval.pylint-dev__pylint-4970.guards-pylint-1201-lf...
+2026-12-01 23:31:29,504 - INFO - Container sweb.eval.pylint-dev__pylint-4970.guards-pylint-1201-lf removed successfully.
