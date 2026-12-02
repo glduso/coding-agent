@@ -1,0 +1,54 @@
+diff --git a/sympy/geometry/point.py b/sympy/geometry/point.py
+index 5930484..f97677a 100644
+--- a/sympy/geometry/point.py
++++ b/sympy/geometry/point.py
+@@ -247,6 +247,12 @@ def distance(self, p):
+ 
+         distance : number or symbolic expression.
+ 
++        Raises
++        ======
++
++        GeometryError
++            When the two points do not have the same number of dimensions.
++
+         See Also
+         ========
+ 
+@@ -266,8 +272,12 @@ def distance(self, p):
+         sqrt(x**2 + y**2)
+ 
+         """
+-        return sqrt(sum([(a - b)**2 for a, b in zip(
+-            self.args, p.args if isinstance(p, Point) else p)]))
++        p = Point(p)
++        if len(self) != len(p):
++            raise GeometryError(
++                "Points must have the same number of dimensions to compute "
++                "the distance between them.")
++        return sqrt(sum([(a - b)**2 for a, b in zip(self.args, p.args)]))
+ 
+     def taxicab_distance(self, p):
+         """The Taxicab Distance from self to point p.
+diff --git a/sympy/geometry/tests/test_point.py b/sympy/geometry/tests/test_point.py
+index c7b2d30..7b71bf5 100644
+--- a/sympy/geometry/tests/test_point.py
++++ b/sympy/geometry/tests/test_point.py
+@@ -260,3 +260,17 @@ def test_concyclic_doctest_bug():
+     p3, p4 = Point(0, 1), Point(-1, 2)
+     assert Point.is_concyclic(p1, p2, p3)
+     assert not Point.is_concyclic(p1, p2, p3, p4)
++
++
++def test_issue_11618():
++    # distance between points of different dimensions must not silently
++    # ignore the extra coordinates (regression test for issue 11618)
++    raises(ValueError, lambda: Point(2, 0).distance(Point(1, 0, 2)))
++    raises(ValueError, lambda: Point(1, 0, 2).distance(Point(2, 0)))
++    raises(ValueError, lambda: Point(2, 0).distance((1, 0, 2)))
++
++    # distances between points of equal dimension are unchanged
++    assert Point(1, 1).distance(Point(4, 5)) == 5
++    assert Point2D(1, 5).distance(Point2D(4, 2.5)) == sqrt(61)/2
++    assert Point3D(0, 0, 0).distance(Point3D(1, 2, 2)) == 3
++    assert Point(2, 0).distance(Point(1, 0)) == 1

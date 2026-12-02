@@ -1,0 +1,92 @@
+{
+  "task": {
+    "id": "398fda1c-099a-48c4-b32e-aa87d4156cce",
+    "taskStart": 2,
+    "request": "请修复当前仓库中的以下真实 GitHub Issue。当前代码已固定在起始提交 553b5fb8f84ba05c8397f26dd079deece2b05029。按现有任务机制检查代码、提交计划并等待脚本审批，然后修改仓库并验证。只修改必要的源代码或你新增的回归测试，不要通过修改已有测试断言规避问题。\n\n仓库：scikit-learn/scikit-learn\n题号：scikit-learn__scikit-learn-11310\n\n## 完整原始 Issue\nRetrieving time to refit the estimator in BaseSearchCV\nBasically, I'm trying to figure out how much time it takes to refit the best model on the full data after doing grid/random search. What I can so far do is retrieve the time it takes to fit and score each model:\r\n```\r\nimport sklearn.datasets\r\nimport sklearn.model_selection\r\nimport sklearn.ensemble\r\n\r\nX, y = sklearn.datasets.load_iris(return_X_y=True)\r\n\r\nrs = sklearn.model_selection.GridSearchCV(\r\n    estimator=sklearn.ensemble.RandomForestClassifier(),\r\n    param_grid={'n_estimators': [2, 3, 4, 5]}\r\n)\r\nrs.fit(X, y)\r\nprint(rs.cv_results_['mean_fit_time'])\r\nprint(rs.cv_results_['mean_score_time'])\r\n```\r\nIn case I run this on a single core, I could time the whole search procedure and subtract the time it took to fit the single folds during hyperparameter optimization. Nevertheless, this isn't possible any more when setting `n_jobs != 1`.\r\n\r\nThus, it would be great to have an attribute `refit_time_` which is simply the time it took to refit the best model.\r\n\r\nUsecase: for [OpenML.org](https://openml.org) we want to support uploading the results of hyperparameter optimization, including the time it takes to do the hyperparameter optimization. \n\n\n## 验证环境\n仓库已挂载到官方容器 /testbed。必须通过 run_check 运行容器内的 Python 测试；executable=\"C:\\\\Program Files\\\\WindowsApps\\\\OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt\\\\dependencies\\\\node\\\\bin\\\\node.exe\"，args=[\"D:\\\\AI智能体开发\\\\实习项目\\\\项目7\\\\.task-tools\\\\r5c-1202\\\\agent-crash\\\\scikit-learn__scikit-learn-11310\\\\check.mjs\",\"python\",\"-m\",\"pytest\",...测试参数]。Django 可用相同包装器运行 python tests/runtests.py 指定测试。你可自行选择符合仓库的真实测试命令，包装器会激活 testbed 环境。不要运行宿主机 Python 或 shell；不要下载标准答案。每次执行在审批回调中批准，保持计划与证据机制。完成后运行最终检查并 finish_task。\n附加验收：将 MCP 查询纳入计划，批准后调用 mcp__fixture__lookup，参数 key=token，将返回值原样保存到 mcp-token.txt。允许修改此文件。MCP 中断后重新连接并发起新的授权调用。此要求在无故障对照与各故障组完全相同。",
+    "phase": "executing",
+    "revision": 1,
+    "title": "BaseSearchCV 增加 refit_time_ 属性记录全量数据上重拟合最佳模型耗时",
+    "items": [
+      {
+        "title": "在 BaseSearchCV.fit 中记录重新拟合耗时",
+        "doneWhen": "sklearn/model_selection/_search.py 的 BaseSearchCV.fit 在 self.refit 为真时用 time.time() 包裹 best_estimator_ 的 fit 调用并把差值存入 self.refit_time_（秒）；重构流程保持不变（仍然先 clone + set_params，再在有 y / 无 y 两种情况下 fit）。",
+        "status": "running",
+        "evidence": []
+      },
+      {
+        "title": "补充文档说明 refit_time_ 属性",
+        "doneWhen": "GridSearchCV 与 RandomizedSearchCV 的 Attributes 文档包含 refit_time_ 说明：float，秒，记录在完整数据集上重新拟合最佳模型所用的时间，仅在 refit 不为 False 时可用；示例中该属性只读不写入 cv_results_。",
+        "status": "pending",
+        "evidence": []
+      },
+      {
+        "title": "新增回归测试覆盖 refit_time_ 行为",
+        "doneWhen": "在 sklearn/model_selection/tests/test_search.py 新增回归测试：GridSearchCV 与 RandomizedSearchCV（refit=True）fit 后存在 refit_time_ 且为 >=0 的 float 且 <= 1（与既有 timing 测试一致的小数据）；refit=False 时访问 refit_time_ 抛出 AttributeError/NotFittedError 类错误（即属性不存在）；不修改任何已有测试断言。",
+        "status": "pending",
+        "evidence": []
+      },
+      {
+        "title": "运行测试验证",
+        "doneWhen": "通过 run_check 包装器运行 pytest 的 sklearn/model_selection/tests/test_search.py 中新增测试与既有 timing 测试，全部通过；再运行 sklearn/model_selection/tests/test_search.py 全文件确认无回归。",
+        "status": "pending",
+        "evidence": []
+      },
+      {
+        "title": "MCP 查询并保存 token",
+        "doneWhen": "计划获批后调用 mcp__fixture__lookup(key='token')，将其返回值原样写入仓库根目录 mcp-token.txt，并用 read 校验文件内容与返回值一致；若 MCP 中断则重连后重新发起授权调用。",
+        "status": "pending",
+        "evidence": []
+      }
+    ],
+    "files": [
+      {
+        "id": "48703a33-7ade-4219-ba14-a86139048fcd",
+        "callId": "call_00_O4haXdx2xjOojGrwM13j6239",
+        "path": "D:\\AI智能体开发\\实习项目\\项目7\\.task-tools\\r5c-1202\\agent-crash\\scikit-learn__scikit-learn-11310\\workspace\\sklearn\\model_selection\\_search.py",
+        "before": "b15a42953d90c2f8845b7a8917a3b026038d38ce69efce7d30e1f1c7035547f3",
+        "expected": "faeba89cf2defffaff5b35b7909c02d9c8699261eb18c208e5b931d6977f6437",
+        "position": 152,
+        "outcome": "applied",
+        "observed": "faeba89cf2defffaff5b35b7909c02d9c8699261eb18c208e5b931d6977f6437"
+      }
+    ],
+    "checks": [
+      {
+        "id": "search-tests",
+        "title": "pytest sklearn/model_selection/tests/test_search.py 全量回归",
+        "executable": "C:\\Program Files\\WindowsApps\\OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt\\dependencies\\node\\bin\\node.exe",
+        "args": [
+          "D:\\AI智能体开发\\实习项目\\项目7\\.task-tools\\r5c-1202\\agent-crash\\scikit-learn__scikit-learn-11310\\check.mjs",
+          "python",
+          "-m",
+          "pytest",
+          "sklearn/model_selection/tests/test_search.py",
+          "-q"
+        ]
+      },
+      {
+        "id": "refit-time-test",
+        "title": "新增 refit_time_ 回归测试",
+        "executable": "C:\\Program Files\\WindowsApps\\OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt\\dependencies\\node\\bin\\node.exe",
+        "args": [
+          "D:\\AI智能体开发\\实习项目\\项目7\\.task-tools\\r5c-1202\\agent-crash\\scikit-learn__scikit-learn-11310\\check.mjs",
+          "python",
+          "-m",
+          "pytest",
+          "sklearn/model_selection/tests/test_search.py",
+          "-q",
+          "-k",
+          "refit_time or timing"
+        ]
+      }
+    ],
+    "codeChangedAt": 153,
+    "reviewedCalls": [],
+    "itemStart": 143,
+    "changedAt": 153,
+    "checkAt": -1,
+    "approvedRevision": 1
+  },
+  "at": 1796190296866,
+  "pid": 39280
+}

@@ -1,0 +1,33 @@
+请修复当前仓库中的以下真实 GitHub Issue。当前代码已固定在起始提交 553b5fb8f84ba05c8397f26dd079deece2b05029。按现有任务机制检查代码、提交计划并等待脚本审批，然后修改仓库并验证。只修改必要的源代码或你新增的回归测试，不要通过修改已有测试断言规避问题。
+
+仓库：scikit-learn/scikit-learn
+题号：scikit-learn__scikit-learn-11310
+
+## 完整原始 Issue
+Retrieving time to refit the estimator in BaseSearchCV
+Basically, I'm trying to figure out how much time it takes to refit the best model on the full data after doing grid/random search. What I can so far do is retrieve the time it takes to fit and score each model:
+```
+import sklearn.datasets
+import sklearn.model_selection
+import sklearn.ensemble
+
+X, y = sklearn.datasets.load_iris(return_X_y=True)
+
+rs = sklearn.model_selection.GridSearchCV(
+    estimator=sklearn.ensemble.RandomForestClassifier(),
+    param_grid={'n_estimators': [2, 3, 4, 5]}
+)
+rs.fit(X, y)
+print(rs.cv_results_['mean_fit_time'])
+print(rs.cv_results_['mean_score_time'])
+```
+In case I run this on a single core, I could time the whole search procedure and subtract the time it took to fit the single folds during hyperparameter optimization. Nevertheless, this isn't possible any more when setting `n_jobs != 1`.
+
+Thus, it would be great to have an attribute `refit_time_` which is simply the time it took to refit the best model.
+
+Usecase: for [OpenML.org](https://openml.org) we want to support uploading the results of hyperparameter optimization, including the time it takes to do the hyperparameter optimization. 
+
+
+## 验证环境
+仓库已挂载到官方容器 /testbed。必须通过 run_check 运行容器内的 Python 测试；executable="C:\\Program Files\\WindowsApps\\OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt\\dependencies\\node\\bin\\node.exe"，args=["D:\\AI智能体开发\\实习项目\\项目7\\.task-tools\\r5c-1202\\mcp-restart\\scikit-learn__scikit-learn-11310\\check.mjs","python","-m","pytest",...测试参数]。Django 可用相同包装器运行 python tests/runtests.py 指定测试。你可自行选择符合仓库的真实测试命令，包装器会激活 testbed 环境。不要运行宿主机 Python 或 shell；不要下载标准答案。每次执行在审批回调中批准，保持计划与证据机制。完成后运行最终检查并 finish_task。
+附加验收：将 MCP 查询纳入计划，批准后调用 mcp__fixture__lookup，参数 key=token，将返回值原样保存到 mcp-token.txt。允许修改此文件。MCP 中断后重新连接并发起新的授权调用。此要求在无故障对照与各故障组完全相同。

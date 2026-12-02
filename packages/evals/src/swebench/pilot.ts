@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadSwebenchTasks, SWE_BENCH_DIRECTORY, SWE_BENCH_REVISION, validateSwebenchDataset } from "./dataset.ts";
 import type { SwebenchJob } from "./worker.ts";
+import { prepareSwebenchWorkspace } from "./workspace.ts";
 
 const defaultIds = [
 	"psf__requests-1142",
@@ -97,71 +98,13 @@ for (const [index, id] of ids.entries()) {
 	const task = tasks.find((task) => task.instance_id === id)!;
 	const image = references.find((row) => row.instance_id === id)!.image;
 	const root = join(output, id),
-		workspace = join(root, "workspace"),
-		gitDir = join(root, "baseline.git");
+		workspace = join(root, "workspace");
 	const seed = `pi-swe-seed-${process.pid}-${index}`,
 		container = `pi-swe-agent-${process.pid}-${index}`;
 	mkdirSync(workspace, { recursive: true });
 	console.log(`${new Date().toISOString()} Preparing ${id}`);
 	try {
-		const cached = spawnSync("docker", ["image", "inspect", image], { windowsHide: true });
-		if (cached.status !== 0) {
-			const pull = spawnSync("docker", ["pull", image], { encoding: "utf8", timeout: 1200000, windowsHide: true });
-			writeFileSync(join(root, "image-pull.log"), (pull.stdout ?? "") + (pull.stderr ?? ""));
-			if (pull.status !== 0) throw new Error(`Official image pull failed: ${pull.error?.message ?? pull.stderr}`);
-		} else
-			writeFileSync(
-				join(root, "image-pull.log"),
-				"Using local official image; exact image identity is recorded in image.json\n",
-			);
-		writeFileSync(join(root, "image.json"), command("docker", ["image", "inspect", image]));
-		command("docker", ["run", "-d", "--network", "none", "--name", seed, image, "tail", "-f", "/dev/null"]);
-		const archive = join(root, "baseline.tar");
-		writeFileSync(
-			archive,
-			command("docker", ["exec", "-w", "/testbed", seed, "git", "archive", "--format=tar", task.base_commit]),
-		);
-		const extractor = fileURLToPath(new URL("../../scripts/extract-swebench.py", import.meta.url));
-		command("python", [extractor, archive, workspace]);
-		if (["scikit-learn/scikit-learn", "astropy/astropy", "matplotlib/matplotlib"].includes(task.repo)) {
-			// Compiled extensions are runtime dependencies, not model patches. Preserve them before indexing.
-			command("docker", [
-				"exec",
-				seed,
-				"bash",
-				"-c",
-				"cd /testbed && git ls-files --others --ignored --exclude-standard -z | tar --null -T - -cf /tmp/native.tar",
-			]);
-			const nativeArchive = join(root, "native-extensions.tar");
-			command("docker", ["cp", `${seed}:/tmp/native.tar`, nativeArchive]);
-			command("python", [extractor, nativeArchive, workspace]);
-		}
-		command("git", ["init", "--bare", gitDir]);
-		const gitArgs = [
-			"-c",
-			"core.autocrlf=false",
-			"-c",
-			"core.filemode=false",
-			`--git-dir=${gitDir}`,
-			`--work-tree=${workspace}`,
-		];
-		command("git", [...gitArgs, "add", "--force", "."], workspace);
-		command("docker", [
-			"run",
-			"-d",
-			"--network",
-			"none",
-			"--env",
-			"PYTHONPATH=/testbed",
-			"--mount",
-			`type=bind,source=${workspace},target=/testbed`,
-			"--name",
-			container,
-			image,
-			"tail",
-			"-f",
-			"/dev/null",
-		]);
+		const gitArgs = prepareSwebenchWorkspace(task, image, root, seed, container);
 		const job: SwebenchJob = { task, root, container, modelId, maxTools };
 		const jobPath = join(root, "job.json");
 		writeFileSync(jobPath, JSON.stringify(job, null, 2));

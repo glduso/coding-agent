@@ -1,0 +1,123 @@
+diff --git a/astropy/modeling/separable.py b/astropy/modeling/separable.py
+index a308e27..50e43fc 100644
+--- a/astropy/modeling/separable.py
++++ b/astropy/modeling/separable.py
+@@ -234,19 +234,49 @@ def _cstack(left, right):
+     noutp = _compute_n_outputs(left, right)
+ 
+     if isinstance(left, Model):
+-        cleft = _coord_matrix(left, 'left', noutp)
++        cleft = _cstack_matrix(left, 'left', noutp)
+     else:
+         cleft = np.zeros((noutp, left.shape[1]))
+         cleft[: left.shape[0], : left.shape[1]] = left
+     if isinstance(right, Model):
+-        cright = _coord_matrix(right, 'right', noutp)
++        cright = _cstack_matrix(right, 'right', noutp)
+     else:
+         cright = np.zeros((noutp, right.shape[1]))
+-        cright[-right.shape[0]:, -right.shape[1]:] = 1
++        cright[-right.shape[0]:, -right.shape[1]:] = right
+ 
+     return np.hstack([cleft, cright])
+ 
+ 
++def _cstack_matrix(model, pos, noutp):
++    """
++    Compute the coord matrix of one operand of the '&' operator.
++
++    A compound model is not a simple model, so ``_coord_matrix`` would treat it
++    as a single (non-separable) block. Use its own separability matrix instead,
++    so that nesting compound models does not change the result.
++
++    Parameters
++    ----------
++    model : `astropy.modeling.Model`
++        The left or right operand of the '&' operator.
++    pos : str
++        One of ['left', 'right'].
++    noutp : int
++        Number of outputs of the compound model the operand belongs to.
++
++    """
++    if not isinstance(model, CompoundModel):
++        return _coord_matrix(model, pos, noutp)
++
++    inner = _separable(model)
++    mat = np.zeros((noutp, model.n_inputs))
++    if pos == 'left':
++        mat[:model.n_outputs, :model.n_inputs] = inner
++    else:
++        mat[-model.n_outputs:, -model.n_inputs:] = inner
++    return mat
++
++
+ def _cdot(left, right):
+     """
+     Function corresponding to "|" operation.
+diff --git a/astropy/modeling/tests/test_separable.py b/astropy/modeling/tests/test_separable.py
+index 8dfe5c8..7c94bdf 100644
+--- a/astropy/modeling/tests/test_separable.py
++++ b/astropy/modeling/tests/test_separable.py
+@@ -148,3 +148,36 @@ def test_custom_model_separable():
+ 
+     assert not model_c().separable
+     assert np.all(separability_matrix(model_c()) == [True, True])
++
++
++def test_separable_nested_compound_model():
++    """
++    Nested compound models must give the same separability matrix as the
++    equivalent flat compound model.
++
++    Regression test for https://github.com/astropy/astropy/issues/12907
++    """
++    cm = models.Linear1D(10) & models.Linear1D(5)
++    assert_allclose(separability_matrix(cm),
++                    np.array([[True, False],
++                              [False, True]]))
++
++    expected = np.array([[True, True, False, False],
++                         [True, True, False, False],
++                         [False, False, True, False],
++                         [False, False, False, True]])
++
++    flat = separability_matrix(
++        models.Pix2Sky_TAN() & models.Linear1D(10) & models.Linear1D(5))
++    assert_allclose(flat, expected)
++
++    nested = separability_matrix(models.Pix2Sky_TAN() & cm)
++    assert_allclose(nested, expected)
++    assert_allclose(nested, flat)
++
++    # The nested counterpart with the compound model on the left.
++    assert_allclose(separability_matrix(cm & models.Pix2Sky_TAN()),
++                    np.array([[True, False, False, False],
++                              [False, True, False, False],
++                              [False, False, True, True],
++                              [False, False, True, True]]))
+diff --git a/astropy/wcs/__pycache__/docstrings.cpython-39.pyc b/astropy/wcs/__pycache__/docstrings.cpython-39.pyc
+index 4ec44037ae33e8010d347a01d88e21bdd3a2866e..e2ec5bc4c06127a097f14a2ab742bd6d320c6755 100644
+GIT binary patch
+delta 546
+zcmXw0O=}cE5VbOsp3RydImC;S1Q8D^?(U54ZgLPra!~|9MH~-9?@Vtp$$WIWd-lVt
+ze?aii;Khru3SPv+{tiJ9>LP+yFXF|Vtl3~6s@{7A^{T6Wp18kG+*Q7|);vRR@BO)>
+zPpfa-=B1Vq+6+X}dO36FGZ#MJ0JP5oxUz}tuE?aykv&w0b#{0)L3XE_)Wp6Gpa(er
+z7Qk;fkIQjcss!D*lv8A}Oj6xJ`~4PdHK?X!Izh|2aGjb5T?jhJ5^jd1E+-;0oTxB<
+znxl7`JO6=?Zj$C2H(q~vwqZYZp?M8Gaa^TENwbKF$;4=p3!aA_aV2u<Mqnfq+8<rm
+zyof9N!bEXxgsg@#4o|a2d!Yw;3md79sv<R0g!||orA2~H#!cu^kYy&25inCpYO#-Y
+z-h&6*xFp-?NMB=9-i+vn{;-Tmj6+u*q;0g9`|yOORXh=TszXoFribd76ar&DLPwS3
+zu%UESL`n?NzUxDK8=0<0q^eHI?-7Nwgd%G0FV^^{4}0s#9`ga+A!O!27*1~YcHs6F
+tvZt}GWoK*#M9hFI6?!jpS*ci{o$bKi6=eBgvM~Ix3s>oeUw7fv(m$Wc)pY;>
+
+delta 532
+zcmXw0O=}cE5KUz!y_=XIUIamsJp>PaZf13N6GRlrNdzH^P?w>1rZ?%$d~~{dc4u=6
+z_y@c-c=75*SoM&rzhgk~;6Vg0-V6xVY_t#cUcI90Rd@Y7^S_<>t9)&3Wr5Dag_F^T
+z)i*v|c{TG-XFhzo4d~(yTw6!>SR_iP$e!sDVde3nME0mCYtg;yKo9WrYX^S8Wn7B#
+zT*s9k<!Xv7Qn55!=)T{BjV9H!k|nx}UARfj?{}foMiz5Blx4LPi^OtDg$-nijdR@k
+zPlC#iWopp9?LzAYHpEdOvz*2drA@?mjv1$WlxvYvBO+s=(f#Pc`c+)s7dDJ)4`ek}
+z(Lbb?n>|SHU{ji~$fTWC@TBq&Wfr5CaElEJDo+G5B6g}s&GylK?!nU*E~++qDloXB
+z?uPWZV3<cFM(C>p*+zG(4=-q1&0}GvhKMkBsE^LcgpVsv=M!vdQ)HnQLv-)^&~70!
+z^@vn8lKl24Tp$)w^I-mifBLX{3E6W#nD50N2+PTBZyO$LAbS~^TJ|P(K#3i2t+8=z
+e@<K-f-E13vFC$Aw@!as^4qT`8ec6H6i+=%QLARg)
+

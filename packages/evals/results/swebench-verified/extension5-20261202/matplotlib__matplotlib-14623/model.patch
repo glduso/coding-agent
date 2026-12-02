@@ -1,0 +1,80 @@
+diff --git a/lib/matplotlib/tests/test_axes.py b/lib/matplotlib/tests/test_axes.py
+index 06ff5ac..6f2ad4d 100644
+--- a/lib/matplotlib/tests/test_axes.py
++++ b/lib/matplotlib/tests/test_axes.py
+@@ -939,6 +939,37 @@ def test_inverted_limits():
+     plt.close()
+ 
+ 
++def test_inverted_log_limits():
++    # Test gh:14623, inverting a log axis via its limits must be preserved.
++    y = np.linspace(1000e2, 1, 100)
++    x = np.exp(-np.linspace(0, 1, y.size))
++
++    for scale in ('linear', 'log'):
++        fig, ax = plt.subplots()
++        ax.plot(x, y)
++        ax.set_yscale(scale)
++        ax.set_ylim(y.max(), y.min())
++        assert ax.get_ylim() == (y.max(), y.min())
++        assert ax.yaxis_inverted()
++        plt.close(fig)
++
++        fig, ax = plt.subplots()
++        ax.plot(x, y)
++        ax.set_xscale(scale)
++        ax.set_xlim(y.max(), y.min())
++        assert ax.get_xlim() == (y.max(), y.min())
++        assert ax.xaxis_inverted()
++        plt.close(fig)
++
++        # Non-inverted limits keep their direction on both scales.
++        fig, ax = plt.subplots()
++        ax.set_yscale(scale)
++        ax.set_ylim(y.min(), y.max())
++        assert ax.get_ylim() == (y.min(), y.max())
++        assert not ax.yaxis_inverted()
++        plt.close(fig)
++
++
+ @image_comparison(baseline_images=['nonfinite_limits'])
+ def test_nonfinite_limits():
+     x = np.arange(0., np.e, 0.01)
+diff --git a/lib/matplotlib/ticker.py b/lib/matplotlib/ticker.py
+index 209a3f9..d12eba8 100644
+--- a/lib/matplotlib/ticker.py
++++ b/lib/matplotlib/ticker.py
+@@ -2379,13 +2379,21 @@ class LogLocator(Locator):
+         if not np.isfinite(vmin) or not np.isfinite(vmax):
+             return 1, 10  # initial range, no data plotted yet
+ 
+-        if vmin > vmax:
+-            vmin, vmax = vmax, vmin
++        if vmax < vmin:
++            # The axis is inverted; handle the endpoints symmetrically and
++            # restore the original (decreasing) order on the way out.
++            ok, vmin, vmax = self._nonsingular_ordered(vmax, vmin)
++            return vmax, vmin if ok else (vmin, vmax)
++        return self._nonsingular_ordered(vmin, vmax)[1:]
++
++    def _nonsingular_ordered(self, vmin, vmax):
++        """Return ``(True, vmin, vmax)`` for an increasing range, else
++        ``(False, ...)`` when the range cannot be log-scaled."""
+         if vmax <= 0:
+             cbook._warn_external(
+                 "Data has no positive values, and therefore cannot be "
+                 "log-scaled.")
+-            return 1, 10
++            return False, 1, 10
+ 
+         minpos = self.axis.get_minpos()
+         if not np.isfinite(minpos):
+@@ -2395,7 +2403,7 @@ class LogLocator(Locator):
+         if vmin == vmax:
+             vmin = _decade_less(vmin, self._base)
+             vmax = _decade_greater(vmax, self._base)
+-        return vmin, vmax
++        return True, vmin, vmax
+ 
+ 
+ class SymmetricalLogLocator(Locator):

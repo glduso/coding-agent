@@ -1,0 +1,79 @@
+{
+  "task": {
+    "id": "eb92fba0-75bf-4187-85a9-e01ef3b668dd",
+    "taskStart": 2,
+    "request": "请修复当前仓库中的以下真实 GitHub Issue。当前代码已固定在起始提交 b90661d6a46aa3619d3eec94d5281f5888add501。按现有任务机制检查代码、提交计划并等待脚本审批，然后修改仓库并验证。只修改必要的源代码或你新增的回归测试，不要通过修改已有测试断言规避问题。\n\n仓库：scikit-learn/scikit-learn\n题号：scikit-learn__scikit-learn-10297\n\n## 完整原始 Issue\nlinear_model.RidgeClassifierCV's Parameter store_cv_values issue\n#### Description\r\nParameter store_cv_values error on sklearn.linear_model.RidgeClassifierCV\r\n\r\n#### Steps/Code to Reproduce\r\nimport numpy as np\r\nfrom sklearn import linear_model as lm\r\n\r\n#test database\r\nn = 100\r\nx = np.random.randn(n, 30)\r\ny = np.random.normal(size = n)\r\n\r\nrr = lm.RidgeClassifierCV(alphas = np.arange(0.1, 1000, 0.1), normalize = True, \r\n                                         store_cv_values = True).fit(x, y)\r\n\r\n#### Expected Results\r\nExpected to get the usual ridge regression model output, keeping the cross validation predictions as attribute.\r\n\r\n#### Actual Results\r\nTypeError: __init__() got an unexpected keyword argument 'store_cv_values'\r\n\r\nlm.RidgeClassifierCV actually has no parameter store_cv_values, even though some attributes depends on it.\r\n\r\n#### Versions\r\nWindows-10-10.0.14393-SP0\r\nPython 3.6.3 |Anaconda, Inc.| (default, Oct 15 2017, 03:27:45) [MSC v.1900 64 bit (AMD64)]\r\nNumPy 1.13.3\r\nSciPy 0.19.1\r\nScikit-Learn 0.19.1\r\n\r\n\nAdd store_cv_values boolean flag support to RidgeClassifierCV\nAdd store_cv_values support to RidgeClassifierCV - documentation claims that usage of this flag is possible:\n\n> cv_values_ : array, shape = [n_samples, n_alphas] or shape = [n_samples, n_responses, n_alphas], optional\n> Cross-validation values for each alpha (if **store_cv_values**=True and `cv=None`).\n\nWhile actually usage of this flag gives \n\n> TypeError: **init**() got an unexpected keyword argument 'store_cv_values'\n\n\n\n## 验证环境\n仓库已挂载到官方容器 /testbed。必须通过 run_check 运行容器内的 Python 测试；executable=\"C:\\\\Program Files\\\\WindowsApps\\\\OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt\\\\dependencies\\\\node\\\\bin\\\\node.exe\"，args=[\"D:\\\\AI智能体开发\\\\实习项目\\\\项目7\\\\.task-tools\\\\r5c-1202\\\\api-interruption\\\\scikit-learn__scikit-learn-10297\\\\check.mjs\",\"python\",\"-m\",\"pytest\",...测试参数]。Django 可用相同包装器运行 python tests/runtests.py 指定测试。你可自行选择符合仓库的真实测试命令，包装器会激活 testbed 环境。不要运行宿主机 Python 或 shell；不要下载标准答案。每次执行在审批回调中批准，保持计划与证据机制。完成后运行最终检查并 finish_task。\n附加验收：将 MCP 查询纳入计划，批准后调用 mcp__fixture__lookup，参数 key=token，将返回值原样保存到 mcp-token.txt。允许修改此文件。MCP 中断后重新连接并发起新的授权调用。此要求在无故障对照与各故障组完全相同。",
+    "phase": "executing",
+    "revision": 1,
+    "title": "修复 RidgeClassifierCV 缺少 store_cv_values 参数（issue #10297）",
+    "items": [
+      {
+        "title": "为 RidgeClassifierCV 添加 store_cv_values 构造参数并传给 _BaseRidgeCV",
+        "doneWhen": "RidgeClassifierCV(alphas=..., normalize=True, store_cv_values=True) 不再抛出 TypeError；get_params() 包含 store_cv_values 且默认值为 False；RidgeClassifierCV().store_cv_values 为 False，与 RidgeCV 保持一致。",
+        "status": "running",
+        "evidence": []
+      },
+      {
+        "title": "在 RidgeClassifierCV 文档中记录 store_cv_values 参数，并与 cv_values_ 属性说明对齐",
+        "doneWhen": "RidgeClassifierCV 的 docstring Parameters 段落包含 store_cv_values 说明（仅在 cv=None 时可用），与 RidgeCV 的措辞一致；cv_values_ 属性说明与代码缩进一致。",
+        "status": "pending",
+        "evidence": []
+      },
+      {
+        "title": "验证 store_cv_values=True 时 fit 后产生 cv_values_，且 cv 非 None 时报 ValueError",
+        "doneWhen": "对二分类与多分类数据 fit 后 RidgeClassifierCV.cv_values_ 形状分别为 (n_samples, n_alphas) 和 (n_samples, n_responses, n_alphas)，与 RidgeCV 行为一致；RidgeClassifierCV(cv=3, store_cv_values=True).fit(...) 抛出 ValueError 且信息包含 'incompatible'；未设置该参数时不存在 cv_values_ 属性。",
+        "status": "pending",
+        "evidence": []
+      },
+      {
+        "title": "新增回归测试覆盖 RidgeClassifierCV 的 store_cv_values 行为",
+        "doneWhen": "sklearn/linear_model/tests/test_ridge.py 新增测试用例，覆盖参数存在性、cv_values_ 形状（含多类）与 cv!=None 时的 ValueError，且不修改任何已有测试断言。",
+        "status": "pending",
+        "evidence": []
+      },
+      {
+        "title": "将 MCP 查询结果写入 mcp-token.txt",
+        "doneWhen": "计划批准后调用 mcp__fixture__lookup(key='token')，把返回值原样写入工作区 mcp-token.txt；若调用中断则重新连接并发起新的授权调用。",
+        "status": "pending",
+        "evidence": []
+      }
+    ],
+    "files": [],
+    "checks": [
+      {
+        "id": "ridge-tests",
+        "title": "运行线性模型 ridge 单元测试（含新增回归测试）",
+        "executable": "C:\\Program Files\\WindowsApps\\OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt\\dependencies\\node\\bin\\node.exe",
+        "args": [
+          "D:\\AI智能体开发\\实习项目\\项目7\\.task-tools\\r5c-1202\\api-interruption\\scikit-learn__scikit-learn-10297\\check.mjs",
+          "python",
+          "-m",
+          "pytest",
+          "sklearn/linear_model/tests/test_ridge.py",
+          "-q"
+        ]
+      },
+      {
+        "id": "linear-model-tests",
+        "title": "运行 linear_model 全量测试确认无回归",
+        "executable": "C:\\Program Files\\WindowsApps\\OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt\\dependencies\\node\\bin\\node.exe",
+        "args": [
+          "D:\\AI智能体开发\\实习项目\\项目7\\.task-tools\\r5c-1202\\api-interruption\\scikit-learn__scikit-learn-10297\\check.mjs",
+          "python",
+          "-m",
+          "pytest",
+          "sklearn/linear_model/tests/",
+          "-q"
+        ]
+      }
+    ],
+    "codeChangedAt": 2,
+    "reviewedCalls": [],
+    "itemStart": 133,
+    "changedAt": 133,
+    "checkAt": -1,
+    "approvedRevision": 1
+  },
+  "at": 1796191432845,
+  "pid": 35504
+}

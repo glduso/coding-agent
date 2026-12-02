@@ -1,0 +1,106 @@
+diff --git a/astropy/modeling/separable.py b/astropy/modeling/separable.py
+index a308e27..06efe50 100644
+--- a/astropy/modeling/separable.py
++++ b/astropy/modeling/separable.py
+@@ -200,19 +200,31 @@ def _coord_matrix(model, pos, noutp):
+             mat[-model.n_outputs:, -model.n_inputs:] = m
+         return mat
+     if not model.separable:
+-        # this does not work for more than 2 coordinates
++        # For a non-separable model the matrix is the fully populated
++        # block describing its own inputs and outputs.  For a compound
++        # model compute it from its structure instead of filling the
++        # whole block, so that nested compound models stay separable.
++        if isinstance(model, CompoundModel):
++            mat = np.zeros((noutp, model.n_inputs))
++            sep = _separable(model)
++            if pos == 'left':
++                mat[:model.n_outputs, : model.n_inputs] = sep
++            else:
++                mat[-model.n_outputs:, -model.n_inputs:] = sep
++            return mat
+         mat = np.zeros((noutp, model.n_inputs))
+         if pos == 'left':
+             mat[:model.n_outputs, : model.n_inputs] = 1
+         else:
+             mat[-model.n_outputs:, -model.n_inputs:] = 1
+-    else:
+-        mat = np.zeros((noutp, model.n_inputs))
++        return mat
++
++    mat = np.zeros((noutp, model.n_inputs))
+ 
+-        for i in range(model.n_inputs):
+-            mat[i, i] = 1
+-        if pos == 'right':
+-            mat = np.roll(mat, (noutp - model.n_outputs))
++    for i in range(model.n_outputs):
++        mat[i, i] = 1
++    if pos == 'right':
++        mat = np.roll(mat, (noutp - model.n_outputs))
+     return mat
+ 
+ 
+@@ -242,7 +254,7 @@ def _cstack(left, right):
+         cright = _coord_matrix(right, 'right', noutp)
+     else:
+         cright = np.zeros((noutp, right.shape[1]))
+-        cright[-right.shape[0]:, -right.shape[1]:] = 1
++        cright[-right.shape[0]:, -right.shape[1]:] = right
+ 
+     return np.hstack([cleft, cright])
+ 
+diff --git a/astropy/modeling/tests/test_separable.py b/astropy/modeling/tests/test_separable.py
+index 8dfe5c8..74e56fb 100644
+--- a/astropy/modeling/tests/test_separable.py
++++ b/astropy/modeling/tests/test_separable.py
+@@ -135,6 +135,24 @@ def test_separable(compound_model, result):
+     assert_allclose(separability_matrix(compound_model), result[1])
+ 
+ 
++def test_nested_compound_model_separable():
++    """Separability of nested compound models matches the flattened form."""
++    cm = models.Linear1D(10) & models.Linear1D(5)
++    assert_allclose(separability_matrix(cm), np.array([[True, False],
++                                                      [False, True]]))
++
++    model = models.Pix2Sky_TAN() & models.Linear1D(10) & models.Linear1D(5)
++    nested = models.Pix2Sky_TAN() & cm
++
++    expected = np.array([[True, True, False, False],
++                         [True, True, False, False],
++                         [False, False, True, False],
++                         [False, False, False, True]])
++    assert_allclose(separability_matrix(model), expected)
++    assert_allclose(separability_matrix(nested), expected)
++    assert_allclose(is_separable(nested), np.array([False, False, True, True]))
++
++
+ def test_custom_model_separable():
+     @custom_model
+     def model_a(x):
+diff --git a/astropy/wcs/__pycache__/docstrings.cpython-39.pyc b/astropy/wcs/__pycache__/docstrings.cpython-39.pyc
+index 4ec44037ae33e8010d347a01d88e21bdd3a2866e..5cf1ff7e930634f3b7df4acba41581fc041104a9 100644
+GIT binary patch
+delta 546
+zcmXw0O=}cE5VbOsp3Ryd9^yqwf`|tdcXvj2H#rC*UKBx45y!*OJJXv?G9R7pp8d!*
+ze?aiipa(C)B6txG`#S_dsEY_*y@(fcvSx#QsCw@e)T^%gdE)*$aaZ};TJsD&=k2+J
+zPpfa-=H-?V+6+X}I-a@nnG2t90@{}WT-`u+Ph?W%$R4ZxIy=0YAiG;lYGU67&;y)*
+z3*a|gz~#6sRf29@$|<r~CaLbA{eBxZ8&p#=ouFl1xIxW>E(9H92{%JhmlKg0PE;5_
+z&Cxr}o&Uf`H%W7i>#x7OShpX$(7cYGIIPm5q*=toWMZ_)1<yl|xDq*aBQO#Q?T;>O
+zT*8%IVWPM;LRLc=ho@Piz1V}ig^g54Rgs!0!b5Zq(jq}8<0kYd$TAbi2$-oPwb(^F
+z@4=%jT#{{cq_43lZ$<P&e^|yO#-S_s(l**FeRxLGDxL^E)uE?o(?fMg3V|^np`*%i
+z*igDEA|-}s-}j-tg-q8YQdOtq_k_Y(LJ>9h7i;{}hx_M|J>>(sL&(gYFr3^TY{Q*R
+tWY1$=%g)#gh?oIaD)f$YS*ci{oo&P46=eB-vM~Ix1J~$=Uw7cu(m(s^)g}M{
+
+delta 532
+zcmXw0O=}cE5KUz!y_=XIUIamsJp>PaZf13N6GRlrNdzH^P?w>1rZ?%$d~~{dc4u=6
+z_y@c-c=75*SoM&rzhgk~;6Vg0-V6xVY_t#cUcI90Rd@Y7^S_<>t9)&3Wr5Dag_F^T
+z)i*v|c{TG-XFhzo4d~(yTw6!>SR_iP$e!sDVde3nME0mCYtg;yKo9WrYX^S8Wn7B#
+zT*s9k<!Xv7Qn55!=)T{BjV9H!k|nx}UARfj?{}foMiz5Blx4LPi^OtDg$-nijdR@k
+zPlC#iWopp9?LzAYHpEdOvz*2drA@?mjv1$WlxvYvBO+s=(f#Pc`c+)s7dDJ)4`ek}
+z(Lbb?n>|SHU{ji~$fTWC@TBq&Wfr5CaElEJDo+G5B6g}s&GylK?!nU*E~++qDloXB
+z?uPWZV3<cFM(C>p*+zG(4=-q1&0}GvhKMkBsE^LcgpVsv=M!vdQ)HnQLv-)^&~70!
+z^@vn8lKl24Tp$)w^I-mifBLX{3E6W#nD50N2+PTBZyO$LAbS~^TJ|P(K#3i2t+8=z
+e@<K-f-E13vFC$Aw@!as^4qT`8ec6H6i+=%QLARg)
+

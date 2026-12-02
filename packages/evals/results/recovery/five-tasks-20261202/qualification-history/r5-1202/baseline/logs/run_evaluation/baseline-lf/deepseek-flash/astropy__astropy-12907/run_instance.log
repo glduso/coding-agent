@@ -1,0 +1,182 @@
+2026-12-02 13:16:15,684 - INFO - Creating container for astropy__astropy-12907...
+2026-12-02 13:16:15,707 - INFO - Container for astropy__astropy-12907 created: 2e5e72727c36b2dfb1a825ab74f2fea8912c6b63c30679d8edc80218e47dcb9f
+2026-12-02 13:16:15,812 - INFO - Container for astropy__astropy-12907 started: 2e5e72727c36b2dfb1a825ab74f2fea8912c6b63c30679d8edc80218e47dcb9f
+2026-12-02 13:16:15,812 - INFO - Intermediate patch for astropy__astropy-12907 written to logs\run_evaluation\baseline-lf\deepseek-flash\astropy__astropy-12907\patch.diff, now applying to container...
+2026-12-02 13:16:15,897 - INFO - >>>>> Applied Patch:
+Checking patch astropy/modeling/separable.py...
+warning: astropy/modeling/separable.py has type 100755, expected 100644
+Checking patch astropy/modeling/tests/test_separable.py...
+warning: astropy/modeling/tests/test_separable.py has type 100755, expected 100644
+Checking patch astropy/wcs/__pycache__/docstrings.cpython-39.pyc...
+Applied patch astropy/modeling/separable.py cleanly.
+Applied patch astropy/modeling/tests/test_separable.py cleanly.
+Applied patch astropy/wcs/__pycache__/docstrings.cpython-39.pyc cleanly.
+
+2026-12-02 13:16:16,403 - INFO - Git diff before:
+diff --git a/astropy/modeling/separable.py b/astropy/modeling/separable.py
+index a308e2729..50e43fc33 100755
+--- a/astropy/modeling/separable.py
++++ b/astropy/modeling/separable.py
+@@ -234,19 +234,49 @@ def _cstack(left, right):
+     noutp = _compute_n_outputs(left, right)
+ 
+     if isinstance(left, Model):
+-        cleft = _coord_matrix(left, 'left', noutp)
++        cleft = _cstack_matrix(left, 'left', noutp)
+     else:
+         cleft = np.zeros((noutp, left.shape[1]))
+         cleft[: left.shape[0], : left.shape[1]] = left
+     if isinstance(right, Model):
+-        cright = _coord_matrix(right, 'right', noutp)
++        cright = _cstack_matrix(right, 'right', noutp)
+     else:
+         cright = np.zeros((noutp, right.shape[1]))
+-        cright[-right.shape[0]:, -right.shape[1]:] = 1
++        cright[-right.shape[0]:, -right.shape[1]:] = right
+ 
+     return np.hstack([cleft, cright])
+ 
+ 
++def _cstack_matrix(model, pos, noutp):
++    """
++    Compute the coord matrix of one operand of the '&' operator.
++
++    A compound model is not a simple model, so ``_coord_matrix`` would treat it
++    as a single (non-separable) block. Use its own separability matrix instead,
++    so that nesting compound models does not change the result.
++
++    Parameters
++    ----------
++    model : `astropy.modeling.Model`
++        The left or right operand of the '&' operator.
++    pos : str
++        One of ['left', 'right'].
++    noutp : int
++        Number of outputs of the compound model the operand belongs to.
++
++    """
++    if not isinstance(model, CompoundModel):
++        return _coord_matrix(model, pos, noutp)
++
++    inner = _separable(model)
++    mat = np.zeros((noutp, model.n_inputs))
++    if pos == 'left':
++        mat[:model.n_outputs, :model.n_inputs] = inner
++    else:
++        mat[-model.n_outputs:, -model.n_inputs:] = inner
++    return mat
++
++
+ def _cdot(left, right):
+     """
+     Function corresponding to "|" operation.
+diff --git a/astropy/modeling/tests/test_separable.py b/astropy/modeling/tests/test_separable.py
+index 8dfe5c862..7c94bdfbb 100755
+--- a/astropy/modeling/tests/test_separable.py
++++ b/astropy/modeling/tests/test_separable.py
+@@ -148,3 +148,36 @@ def test_custom_model_separable():
+ 
+     assert not model_c().separable
+     assert np.all(separability_matrix(model_c()) == [True, True])
++
++
++def test_separable_nested_compound_model():
++    """
++    Nested compound models must give the same separability matrix as the
++    equivalent flat compound model.
++
++    Regression test for https://github.com/astropy/astropy/issues/12907
++    """
++    cm = models.Linear1D(10) & models.Linear1D(5)
++    assert_allclose(separability_matrix(cm),
++                    np.array([[True, False],
++                              [False, True]]))
++
++    expected = np.array([[True, True, False, False],
++                         [True, True, False, False],
++                         [False, False, True, False],
++                         [False, False, False, True]])
++
++    flat = separability_matrix(
++        models.Pix2Sky_TAN() & models.Linear1D(10) & models.Linear1D(5))
++    assert_allclose(flat, expected)
++
++    nested = separability_matrix(models.Pix2Sky_TAN() & cm)
++    assert_allclose(nested, expected)
++    assert_allclose(nested, flat)
++
++    # The nested counterpart with the compound model on the left.
++    assert_allclose(separability_matrix(cm & models.Pix2Sky_TAN()),
++                    np.array([[True, False, False, False],
++                              [False, True, False, False],
++                              [False, False, True, True],
++                              [False, False, True, True]]))
+2026-12-02 13:16:16,404 - INFO - Eval script for astropy__astropy-12907 written to logs\run_evaluation\baseline-lf\deepseek-flash\astropy__astropy-12907\eval.sh; copying to container...
+2026-12-02 13:17:04,120 - INFO - Test runtime: 47.67 seconds
+2026-12-02 13:17:04,122 - INFO - Test output for astropy__astropy-12907 written to logs\run_evaluation\baseline-lf\deepseek-flash\astropy__astropy-12907\test_output.txt
+2026-12-02 13:17:04,152 - INFO - Git diff after:
+diff --git a/astropy/modeling/separable.py b/astropy/modeling/separable.py
+index a308e2729..50e43fc33 100755
+--- a/astropy/modeling/separable.py
++++ b/astropy/modeling/separable.py
+@@ -234,19 +234,49 @@ def _cstack(left, right):
+     noutp = _compute_n_outputs(left, right)
+ 
+     if isinstance(left, Model):
+-        cleft = _coord_matrix(left, 'left', noutp)
++        cleft = _cstack_matrix(left, 'left', noutp)
+     else:
+         cleft = np.zeros((noutp, left.shape[1]))
+         cleft[: left.shape[0], : left.shape[1]] = left
+     if isinstance(right, Model):
+-        cright = _coord_matrix(right, 'right', noutp)
++        cright = _cstack_matrix(right, 'right', noutp)
+     else:
+         cright = np.zeros((noutp, right.shape[1]))
+-        cright[-right.shape[0]:, -right.shape[1]:] = 1
++        cright[-right.shape[0]:, -right.shape[1]:] = right
+ 
+     return np.hstack([cleft, cright])
+ 
+ 
++def _cstack_matrix(model, pos, noutp):
++    """
++    Compute the coord matrix of one operand of the '&' operator.
++
++    A compound model is not a simple model, so ``_coord_matrix`` would treat it
++    as a single (non-separable) block. Use its own separability matrix instead,
++    so that nesting compound models does not change the result.
++
++    Parameters
++    ----------
++    model : `astropy.modeling.Model`
++        The left or right operand of the '&' operator.
++    pos : str
++        One of ['left', 'right'].
++    noutp : int
++        Number of outputs of the compound model the operand belongs to.
++
++    """
++    if not isinstance(model, CompoundModel):
++        return _coord_matrix(model, pos, noutp)
++
++    inner = _separable(model)
++    mat = np.zeros((noutp, model.n_inputs))
++    if pos == 'left':
++        mat[:model.n_outputs, :model.n_inputs] = inner
++    else:
++        mat[-model.n_outputs:, -model.n_inputs:] = inner
++    return mat
++
++
+ def _cdot(left, right):
+     """
+     Function corresponding to "|" operation.
+2026-12-02 13:17:04,152 - INFO - Git diff changed after running eval script
+2026-12-02 13:17:04,152 - INFO - Grading answer for astropy__astropy-12907...
+2026-12-02 13:17:04,162 - INFO - report: {'astropy__astropy-12907': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['astropy/modeling/tests/test_separable.py::test_separable[compound_model6-result6]', 'astropy/modeling/tests/test_separable.py::test_separable[compound_model9-result9]'], 'failure': []}, 'PASS_TO_PASS': {'success': ['astropy/modeling/tests/test_separable.py::test_coord_matrix', 'astropy/modeling/tests/test_separable.py::test_cdot', 'astropy/modeling/tests/test_separable.py::test_cstack', 'astropy/modeling/tests/test_separable.py::test_arith_oper', 'astropy/modeling/tests/test_separable.py::test_separable[compound_model0-result0]', 'astropy/modeling/tests/test_separable.py::test_separable[compound_model1-result1]', 'astropy/modeling/tests/test_separable.py::test_separable[compound_model2-result2]', 'astropy/modeling/tests/test_separable.py::test_separable[compound_model3-result3]', 'astropy/modeling/tests/test_separable.py::test_separable[compound_model4-result4]', 'astropy/modeling/tests/test_separable.py::test_separable[compound_model5-result5]', 'astropy/modeling/tests/test_separable.py::test_separable[compound_model7-result7]', 'astropy/modeling/tests/test_separable.py::test_separable[compound_model8-result8]', 'astropy/modeling/tests/test_separable.py::test_custom_model_separable'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for astropy__astropy-12907: resolved: True
+2026-12-02 13:17:04,162 - INFO - Attempting to stop container sweb.eval.astropy__astropy-12907.baseline-lf...
+2026-12-02 13:17:19,402 - INFO - Container sweb.eval.astropy__astropy-12907.baseline-lf stopped successfully.
+2026-12-02 13:17:19,402 - INFO - Attempting to remove container sweb.eval.astropy__astropy-12907.baseline-lf...
+2026-12-02 13:17:19,453 - INFO - Container sweb.eval.astropy__astropy-12907.baseline-lf removed successfully.

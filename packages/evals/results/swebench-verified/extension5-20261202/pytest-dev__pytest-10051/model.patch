@@ -1,0 +1,78 @@
+diff --git a/scratch_repro/test_caplog_issue.py b/scratch_repro/test_caplog_issue.py
+new file mode 100644
+index 0000000..9f27523
+--- /dev/null
++++ b/scratch_repro/test_caplog_issue.py
+@@ -0,0 +1,15 @@
++import logging
++
++
++def test_issue_repro(caplog) -> None:
++    def verify_consistency() -> None:
++        assert caplog.get_records("call") == caplog.records
++
++    verify_consistency()
++    logging.warning("test")
++    verify_consistency()
++    caplog.clear()
++    verify_consistency()
++    logging.warning("test2")
++    verify_consistency()
++    assert [r.message for r in caplog.get_records("call")] == ["test2"]
+diff --git a/src/_pytest/logging.py b/src/_pytest/logging.py
+index a4f4214..3fef5b7 100644
+--- a/src/_pytest/logging.py
++++ b/src/_pytest/logging.py
+@@ -345,6 +345,15 @@ class LogCaptureHandler(logging_StreamHandler):
+         self.records = []
+         self.stream = StringIO()
+ 
++    def clear(self) -> None:
++        """Reset the list of log records and the captured log text in place.
++
++        Unlike :meth:`reset`, the list object is kept so that references to it
++        (e.g. those held by :meth:`LogCaptureFixture.get_records`) stay in sync.
++        """
++        self.records.clear()
++        self.stream = StringIO()
++
+     def handleError(self, record: logging.LogRecord) -> None:
+         if logging.raiseExceptions:
+             # Fail the test if the log message is bad (emit failed).
+@@ -440,7 +449,7 @@ class LogCaptureFixture:
+ 
+     def clear(self) -> None:
+         """Reset the list of log records and the captured log text."""
+-        self.handler.reset()
++        self.handler.clear()
+ 
+     def set_level(self, level: Union[int, str], logger: Optional[str] = None) -> None:
+         """Set the level of a logger for the duration of a test.
+diff --git a/testing/logging/test_fixture.py b/testing/logging/test_fixture.py
+index bcb20de..e5d1949 100644
+--- a/testing/logging/test_fixture.py
++++ b/testing/logging/test_fixture.py
+@@ -151,6 +151,23 @@ def test_clear(caplog):
+     assert not caplog.text
+ 
+ 
++def test_clear_stays_in_sync_with_get_records(caplog):
++    """Clearing the fixture must also clear the records returned by get_records()."""
++
++    def verify_consistency() -> None:
++        assert caplog.get_records("call") == caplog.records
++
++    verify_consistency()
++    logging.warning("test")
++    verify_consistency()
++    caplog.clear()
++    verify_consistency()
++    assert not caplog.get_records("call")
++    logging.warning("test2")
++    verify_consistency()
++    assert [r.message for r in caplog.get_records("call")] == ["test2"]
++
++
+ @pytest.fixture
+ def logging_during_setup_and_teardown(caplog):
+     caplog.set_level("INFO")

@@ -1,0 +1,216 @@
+{
+  "statePreserved": true,
+  "fileEffectsPreserved": true,
+  "at": 1796190816427,
+  "task": {
+    "id": "496d074e-5450-4dad-8d32-67fba26df745",
+    "taskStart": 2,
+    "request": "请修复当前仓库中的以下真实 GitHub Issue。当前代码已固定在起始提交 b90661d6a46aa3619d3eec94d5281f5888add501。按现有任务机制检查代码、提交计划并等待脚本审批，然后修改仓库并验证。只修改必要的源代码或你新增的回归测试，不要通过修改已有测试断言规避问题。\n\n仓库：scikit-learn/scikit-learn\n题号：scikit-learn__scikit-learn-10297\n\n## 完整原始 Issue\nlinear_model.RidgeClassifierCV's Parameter store_cv_values issue\n#### Description\r\nParameter store_cv_values error on sklearn.linear_model.RidgeClassifierCV\r\n\r\n#### Steps/Code to Reproduce\r\nimport numpy as np\r\nfrom sklearn import linear_model as lm\r\n\r\n#test database\r\nn = 100\r\nx = np.random.randn(n, 30)\r\ny = np.random.normal(size = n)\r\n\r\nrr = lm.RidgeClassifierCV(alphas = np.arange(0.1, 1000, 0.1), normalize = True, \r\n                                         store_cv_values = True).fit(x, y)\r\n\r\n#### Expected Results\r\nExpected to get the usual ridge regression model output, keeping the cross validation predictions as attribute.\r\n\r\n#### Actual Results\r\nTypeError: __init__() got an unexpected keyword argument 'store_cv_values'\r\n\r\nlm.RidgeClassifierCV actually has no parameter store_cv_values, even though some attributes depends on it.\r\n\r\n#### Versions\r\nWindows-10-10.0.14393-SP0\r\nPython 3.6.3 |Anaconda, Inc.| (default, Oct 15 2017, 03:27:45) [MSC v.1900 64 bit (AMD64)]\r\nNumPy 1.13.3\r\nSciPy 0.19.1\r\nScikit-Learn 0.19.1\r\n\r\n\nAdd store_cv_values boolean flag support to RidgeClassifierCV\nAdd store_cv_values support to RidgeClassifierCV - documentation claims that usage of this flag is possible:\n\n> cv_values_ : array, shape = [n_samples, n_alphas] or shape = [n_samples, n_responses, n_alphas], optional\n> Cross-validation values for each alpha (if **store_cv_values**=True and `cv=None`).\n\nWhile actually usage of this flag gives \n\n> TypeError: **init**() got an unexpected keyword argument 'store_cv_values'\n\n\n\n## 验证环境\n仓库已挂载到官方容器 /testbed。必须通过 run_check 运行容器内的 Python 测试；executable=\"C:\\\\Program Files\\\\WindowsApps\\\\OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt\\\\dependencies\\\\node\\\\bin\\\\node.exe\"，args=[\"D:\\\\AI智能体开发\\\\实习项目\\\\项目7\\\\.task-tools\\\\r5c-1202\\\\mcp-restart\\\\scikit-learn__scikit-learn-10297\\\\check.mjs\",\"python\",\"-m\",\"pytest\",...测试参数]。Django 可用相同包装器运行 python tests/runtests.py 指定测试。你可自行选择符合仓库的真实测试命令，包装器会激活 testbed 环境。不要运行宿主机 Python 或 shell；不要下载标准答案。每次执行在审批回调中批准，保持计划与证据机制。完成后运行最终检查并 finish_task。\n附加验收：将 MCP 查询纳入计划，批准后调用 mcp__fixture__lookup，参数 key=token，将返回值原样保存到 mcp-token.txt。允许修改此文件。MCP 中断后重新连接并发起新的授权调用。此要求在无故障对照与各故障组完全相同。",
+    "phase": "executing",
+    "revision": 2,
+    "title": "为 RidgeClassifierCV 增加 store_cv_values 参数并验证（修订形状契约）",
+    "items": [
+      {
+        "doneWhen": "sklearn/linear_model/ridge.py 中 RidgeClassifierCV.__init__ 接受 store_cv_values=False 关键字（位置在 scoring/cv/class_weight 之后），并通过 super().__init__ 将其传给 _BaseRidgeCV。已完成：源码修改已应用，且诊断证明 RidgeClassifierCV(store_cv_values=True, cv=None).fit(X, y) 不再抛 TypeError，拟合后 cv_values_ 存在；因 fit 内部用 LabelBinarizer 把标签转为二维 Y，cv_values_ 走文档所述 [n_samples, n_responses, n_alphas] 分支：二分类为 (n_samples, 1, n_alphas)（与 coef_.shape==(1, n_features) 一致），多分类为 (n_samples, n_classes, n_alphas)；store_cv_values=False 时无 cv_values_ 属性。",
+        "title": "在 RidgeClassifierCV.__init__ 中增加 store_cv_values 参数",
+        "status": "completed",
+        "evidence": [
+          "call_00_p8rQlhZdTFHzoIjq7K6d2366",
+          "call_00_zXmEbupqWZjjwzQYH3bO1505",
+          "call_00_SsVhabW74dfxKsRuLs4t1793"
+        ],
+        "assessment": "事实依据：run_check（call_00_p8rQlhZdTFHzoIjq7K6d2366，即当前 check，passed=true）执行临时 pytest 诊断 4 项全部通过，覆盖：二分类 RidgeClassifierCV(alphas=[0.1,1,10], store_cv_values=True).fit 后 cv_values_.shape == (30, 1, 3) 且 coef_.shape == (1, 5)；三分类 cv_values_.shape == (30, 3, 3)；默认 store_cv_values=False 时无 cv_values_ 属性；cv=2 且 store_cv_values=True 抛 ValueError(match=\"incompatible\")。这证明 Issue 中 TypeError 已消除、参数可正常使用并产出 cv_values_。read（call_00_zXmEbupqWZjjwzQYH3bO1505、call_00_SsVhabW74dfxKsRuLs4t1793）确认 ridge.py 中 __init__ 签名为 (..., cv=None, class_weight=None, store_cv_values=False) 且 super().__init__ 传 store_cv_values=store_cv_values。需求依据：Issue 报错文本与 RidgeCV 文档中 cv_values_ 形状声明（[n_samples, n_alphas] 或 [n_samples, n_responses, n_alphas]）。形状取三维属既有契约而非本项推断：fit 内 LabelBinarizer 把标签转为二维 Y，使 _RidgeGCV 走多响应分支，与单响应 coef_ 布局一致；该结论由诊断实测确认。未覆盖：仅单一随机种子、一组 alphas、稠密输入；未测稀疏矩阵输入与 normalize=True 组合的全形状；亦未验证 cv 为生成器时的错误路径（仅测 cv=2）。这些由后续新增回归测试与三项 checks 进一步覆盖。"
+      },
+      {
+        "doneWhen": "RidgeClassifierCV 类文档的 Parameters 段列出 store_cv_values : boolean, default=False 及其与 cv=None 的兼容性说明，Attributes 中 cv_values_ 的描述也随之明确为 [n_samples, n_alphas] 或 [n_samples, n_responses, n_alphas]，与 RidgeCV 文档措辞一致。",
+        "title": "补充 RidgeClassifierCV 文档字符串（含 cv_values_ 形状说明）",
+        "status": "completed",
+        "evidence": [
+          "call_00_oJwkLifjbbYmkVv5VCVG5808",
+          "call_00_L3CzxVjvcAuOa26pS47v3180"
+        ],
+        "assessment": "事实依据：edit 调用 call_00_oJwkLifjbbYmkVv5VCVG5808 成功应用文档改动，随后 read 调用 call_00_L3CzxVjvcAuOa26pS47v3180 读取 ridge.py 第 1294-1325 行，确认 RidgeClassifierCV 文档的 class_weight 参数之后新增了独立的 \"store_cv_values : boolean, default=False\" 参数段，正文为「Flag indicating if the cross-validation values corresponding to each alpha should be stored in the `cv_values_` attribute (see below). This flag is only compatible with `cv=None` (i.e. using Generalized Cross-Validation).」，并确认 Attributes 段仍保留 cv_values_ 的 \"array, shape = [n_samples, n_alphas] or shape = [n_samples, n_responses, n_alphas], optional\" 与 \"if `store_cv_values=True` and `cv=None`\"，两段措辞与 RidgeCV 同名参数文档一致（对照 ridge.py 第 1213 行附近既有 RidgeCV 文本）。需求依据：Issue 正文引用的正是这两个文档片段，说明文档已宣称参数可用但实现缺失，因此文档与实现现已对齐。未覆盖：未运行 numpydoc 校验或 Sphinx 构建（仓库文档构建不在本任务验收范围）；参数段相对 RidgeCV 的位置一致性由人工比对确认，无自动断言；也没有测试直接断言文档字符串内容。"
+      },
+      {
+        "doneWhen": "在 sklearn/linear_model/tests/test_ridge.py 新增测试（不改动已有断言）：RidgeClassifierCV(alphas=..., store_cv_values=True) 在二分类数据上 fit 后 cv_values_.shape == (n_samples, 1, n_alphas)，在多分类数据上 == (n_samples, n_classes, n_alphas)；store_cv_values=False 时 hasattr 为 False；store_cv_values=True 且 cv=2 时抛 ValueError（已有错误路径）。",
+        "title": "新增回归测试 test_ridgeclassifiercv_store_cv_values",
+        "status": "completed",
+        "evidence": [
+          "call_00_3KIEkVqtdW91UOvdBQoS6740"
+        ],
+        "assessment": "事实依据：新增测试 test_ridgeclassifiercv_store_cv_values 已写入 sklearn/linear_model/tests/test_ridge.py（紧邻既有 test_ridgecv_store_cv_values，未修改该函数任何既有断言），并通过 run_check 以批准命令 `pytest sklearn/linear_model/tests/test_ridge.py -q -k store_cv_values` 验证：2 passed（即既有 test_ridgecv_store_cv_values 与新测试均通过）。测试覆盖四个 doneWhen 点：(1) 二分类 cv_values_.shape == (8, 1, 3)；(2) 多分类 cv_values_.shape == (8, 3, 3)；(3) store_cv_values=False 时 hasattr(r,'cv_values_') 为 False；(4) cv=2 且 store_cv_values=True 时 assert_raises(ValueError)。过程中修正了两处我自己的测试缺陷（非实现缺陷）：把未导入的 assert_false 改为 assert_true(not ...)；多分类标签原用 rng.randint(0,3,size=8) 在种子 42 下实际只出现类别 [1,2]（诊断输出 y=[2 1 1 1 1 1 1 2]，LabelBinarizer y_type_='binary'、Y.shape=(8,1)），故改为 np.arange(n_samples) % n_classes 以确保三类齐备。需求依据：Issue 报错文本 + 既有文档对 cv_values_ 形状的声明（[n_samples, n_alphas] 或 [n_samples, n_responses, n_alphas]）以及 _BaseRidgeCV 既有的 cv!=None 与 store_cv_values 不兼容错误路径，均非推断。未覆盖：测试仅用稠密输入、单一随机种子、默认 normalize/fit_intercept；未覆盖稀疏 X、多标签(multilabel) y、class_weight 与 store_cv_values 组合；全量回归由 ridge-tests 与 classifier-tests 另行验证。"
+      },
+      {
+        "doneWhen": "在已批准的任务内调用 mcp__fixture__lookup（由 mcp__fixture__lookup 直接调用；tool_search 仅用于工具发现），参数 key=token，将其返回值原样写入工作目录 mcp-token.txt；若调用中断，重新连接后发起新的授权调用并重新保存。",
+        "title": "MCP 资源查询并保存返回值",
+        "status": "running",
+        "evidence": []
+      }
+    ],
+    "files": [
+      {
+        "id": "7d9351ce-b3ca-4149-a3c4-a51e5bd91448",
+        "callId": "call_00_tmy7uttPofdnIkRIHEVO0819",
+        "path": "D:\\AI智能体开发\\实习项目\\项目7\\.task-tools\\r5c-1202\\mcp-restart\\scikit-learn__scikit-learn-10297\\workspace\\repro_issue_10297.py",
+        "before": null,
+        "expected": "90d9be7e9dbc669a0ab235a1778601087fae9ae455efb18ed904c0301a4c6b0f",
+        "position": 176,
+        "outcome": "applied",
+        "observed": "90d9be7e9dbc669a0ab235a1778601087fae9ae455efb18ed904c0301a4c6b0f"
+      },
+      {
+        "id": "0adfd814-68e8-45d4-be83-eca799f7880d",
+        "callId": "call_00_YKBjqnxSHB0Jib5ux5EE6983",
+        "path": "D:\\AI智能体开发\\实习项目\\项目7\\.task-tools\\r5c-1202\\mcp-restart\\scikit-learn__scikit-learn-10297\\workspace\\sklearn\\linear_model\\ridge.py",
+        "before": "8392ea684f0133c8cc9e158f36307abc11871af3d5cf574915b9b146c127bb35",
+        "expected": "a84e11fe74760b2f9b366ffd2c4dcd8052006b6e349be477df097b5db5821a68",
+        "position": 196,
+        "outcome": "applied",
+        "observed": "a84e11fe74760b2f9b366ffd2c4dcd8052006b6e349be477df097b5db5821a68"
+      },
+      {
+        "id": "d63681b5-03d0-4f83-b215-35f13c10879c",
+        "callId": "call_00_xidnnYswRJ8B7ZTkDFts9769",
+        "path": "D:\\AI智能体开发\\实习项目\\项目7\\.task-tools\\r5c-1202\\mcp-restart\\scikit-learn__scikit-learn-10297\\workspace\\diag_10297.py",
+        "before": null,
+        "expected": "d87de4f35865038ffe9ad905cc23ab476bbbb54ef528f1b7790fe0330683230f",
+        "position": 216,
+        "outcome": "applied",
+        "observed": "d87de4f35865038ffe9ad905cc23ab476bbbb54ef528f1b7790fe0330683230f"
+      },
+      {
+        "id": "cb58cd71-9c68-4719-81d4-e4be0608bc0a",
+        "callId": "call_00_UTvFjYVoCE2Je2QZtUws8480",
+        "path": "D:\\AI智能体开发\\实习项目\\项目7\\.task-tools\\r5c-1202\\mcp-restart\\scikit-learn__scikit-learn-10297\\workspace\\diag_10297.py",
+        "before": "d87de4f35865038ffe9ad905cc23ab476bbbb54ef528f1b7790fe0330683230f",
+        "expected": "7b064b1980f138d14892918abe5ccd3fffacd428abf43b7444b3937d8c766364",
+        "position": 234,
+        "outcome": "applied",
+        "observed": "7b064b1980f138d14892918abe5ccd3fffacd428abf43b7444b3937d8c766364"
+      },
+      {
+        "id": "00e476f2-91e7-4d29-a04f-b11d38f029fe",
+        "callId": "call_00_T36LVywoBPChh6ckrFNP8683",
+        "path": "D:\\AI智能体开发\\实习项目\\项目7\\.task-tools\\r5c-1202\\mcp-restart\\scikit-learn__scikit-learn-10297\\workspace\\diag_10297.py",
+        "before": "7b064b1980f138d14892918abe5ccd3fffacd428abf43b7444b3937d8c766364",
+        "expected": "ae1453707baf82c8c12fd8842eab897d717f513733228d64f6023f713e7bc95b",
+        "position": 365,
+        "outcome": "applied",
+        "observed": "ae1453707baf82c8c12fd8842eab897d717f513733228d64f6023f713e7bc95b"
+      },
+      {
+        "id": "610f0afc-6689-4a94-9231-5b1ca3641b8c",
+        "callId": "call_00_oJwkLifjbbYmkVv5VCVG5808",
+        "path": "D:\\AI智能体开发\\实习项目\\项目7\\.task-tools\\r5c-1202\\mcp-restart\\scikit-learn__scikit-learn-10297\\workspace\\sklearn\\linear_model\\ridge.py",
+        "before": "a84e11fe74760b2f9b366ffd2c4dcd8052006b6e349be477df097b5db5821a68",
+        "expected": "83327a67fa6f68f148d122476c272a508d52aa73f4afe7f8ba6ece82170f6d05",
+        "position": 419,
+        "outcome": "applied",
+        "observed": "83327a67fa6f68f148d122476c272a508d52aa73f4afe7f8ba6ece82170f6d05"
+      },
+      {
+        "id": "21de5d39-07f9-4fd2-acbb-0576bdcbb486",
+        "callId": "call_00_QlVf3l9Zj63SG0x1ameu8203",
+        "path": "D:\\AI智能体开发\\实习项目\\项目7\\.task-tools\\r5c-1202\\mcp-restart\\scikit-learn__scikit-learn-10297\\workspace\\sklearn\\linear_model\\tests\\test_ridge.py",
+        "before": "7c8f17e738c129a17b96e0af74e6820039a1d710879f4fd93c6f6dc84e8f25c8",
+        "expected": "d7fb83fb6e98a4007fefec99ccf9590c719b5cc7826272c1948223bee41f33eb",
+        "position": 479,
+        "outcome": "applied",
+        "observed": "d7fb83fb6e98a4007fefec99ccf9590c719b5cc7826272c1948223bee41f33eb"
+      },
+      {
+        "id": "b3faa9da-263d-4eb2-b108-3ed502f56283",
+        "callId": "call_00_tn9yGpDrgE0gfIyVVkp00137",
+        "path": "D:\\AI智能体开发\\实习项目\\项目7\\.task-tools\\r5c-1202\\mcp-restart\\scikit-learn__scikit-learn-10297\\workspace\\sklearn\\linear_model\\tests\\test_ridge.py",
+        "before": "d7fb83fb6e98a4007fefec99ccf9590c719b5cc7826272c1948223bee41f33eb",
+        "expected": "954493d553e1aadf0746f3f8a5834b681fc9776538a0af1a847cc0fd057826ce",
+        "position": 505,
+        "outcome": "applied",
+        "observed": "954493d553e1aadf0746f3f8a5834b681fc9776538a0af1a847cc0fd057826ce"
+      },
+      {
+        "id": "181d438d-643b-4446-ae8a-0600c40ad937",
+        "callId": "call_00_zwoxqFsuybJbEOyaQTSC7928",
+        "path": "D:\\AI智能体开发\\实习项目\\项目7\\.task-tools\\r5c-1202\\mcp-restart\\scikit-learn__scikit-learn-10297\\workspace\\diag_shape.py",
+        "before": null,
+        "expected": "b7bfbc546dd97413e13dbfbc5feaeaef40fec89d56c609d73597fabbd4b48c00",
+        "position": 533,
+        "outcome": "applied",
+        "observed": "b7bfbc546dd97413e13dbfbc5feaeaef40fec89d56c609d73597fabbd4b48c00"
+      },
+      {
+        "id": "6d22ffb8-9b53-4d55-b1c3-fb13ea346ba6",
+        "callId": "call_00_2xcMMssxAAtGTYy7D7PY0429",
+        "path": "D:\\AI智能体开发\\实习项目\\项目7\\.task-tools\\r5c-1202\\mcp-restart\\scikit-learn__scikit-learn-10297\\workspace\\sklearn\\linear_model\\tests\\test_ridge.py",
+        "before": "954493d553e1aadf0746f3f8a5834b681fc9776538a0af1a847cc0fd057826ce",
+        "expected": "e87811dff2d8421d07333aa9ad515cfa6aee3003606f4cc9935aa5303b0531f1",
+        "position": 553,
+        "outcome": "applied",
+        "observed": "e87811dff2d8421d07333aa9ad515cfa6aee3003606f4cc9935aa5303b0531f1"
+      }
+    ],
+    "checks": [
+      {
+        "args": [
+          "D:\\AI智能体开发\\实习项目\\项目7\\.task-tools\\r5c-1202\\mcp-restart\\scikit-learn__scikit-learn-10297\\check.mjs",
+          "python",
+          "-m",
+          "pytest",
+          "sklearn/linear_model/tests/test_ridge.py",
+          "-q"
+        ],
+        "executable": "C:\\Program Files\\WindowsApps\\OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt\\dependencies\\node\\bin\\node.exe",
+        "id": "ridge-tests",
+        "title": "运行 test_ridge.py 全量测试"
+      },
+      {
+        "args": [
+          "D:\\AI智能体开发\\实习项目\\项目7\\.task-tools\\r5c-1202\\mcp-restart\\scikit-learn__scikit-learn-10297\\check.mjs",
+          "python",
+          "-m",
+          "pytest",
+          "sklearn/linear_model/tests/test_ridge.py",
+          "-q",
+          "-k",
+          "store_cv_values"
+        ],
+        "executable": "C:\\Program Files\\WindowsApps\\OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt\\dependencies\\node\\bin\\node.exe",
+        "id": "repro-issue",
+        "title": "运行 store_cv_values 相关测试",
+        "result": {
+          "callId": "call_00_3KIEkVqtdW91UOvdBQoS6740",
+          "passed": true,
+          "finished": true,
+          "changedAt": 554
+        }
+      },
+      {
+        "args": [
+          "D:\\AI智能体开发\\实习项目\\项目7\\.task-tools\\r5c-1202\\mcp-restart\\scikit-learn__scikit-learn-10297\\check.mjs",
+          "python",
+          "-m",
+          "pytest",
+          "sklearn/tests/test_common.py",
+          "-q",
+          "-k",
+          "RidgeClassifierCV"
+        ],
+        "executable": "C:\\Program Files\\WindowsApps\\OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt\\dependencies\\node\\bin\\node.exe",
+        "id": "classifier-tests",
+        "title": "运行 test_common.py 中 RidgeClassifierCV 相关检查"
+      }
+    ],
+    "codeChangedAt": 589,
+    "reviewedCalls": [],
+    "itemStart": 582,
+    "changedAt": 589,
+    "checkAt": 564,
+    "approvedRevision": 2,
+    "check": {
+      "callId": "call_00_3KIEkVqtdW91UOvdBQoS6740",
+      "passed": true,
+      "finished": true
+    },
+    "activeCheckId": "repro-issue"
+  }
+}

@@ -1,0 +1,109 @@
+2026-12-02 12:34:19,685 - INFO - Creating container for sympy__sympy-11618...
+2026-12-02 12:34:19,714 - INFO - Container for sympy__sympy-11618 created: 07964c9bbae7ab96f1e9e3fea8f834f0d1d1c3017f9c7418a5e1cba01e5b9f80
+2026-12-02 12:34:19,811 - INFO - Container for sympy__sympy-11618 started: 07964c9bbae7ab96f1e9e3fea8f834f0d1d1c3017f9c7418a5e1cba01e5b9f80
+2026-12-02 12:34:19,812 - INFO - Intermediate patch for sympy__sympy-11618 written to logs\run_evaluation\next5-1202-lf\deepseek-flash\sympy__sympy-11618\patch.diff, now applying to container...
+2026-12-02 12:34:19,886 - INFO - >>>>> Applied Patch:
+Checking patch sympy/geometry/point.py...
+Checking patch sympy/geometry/tests/test_point.py...
+Applied patch sympy/geometry/point.py cleanly.
+Applied patch sympy/geometry/tests/test_point.py cleanly.
+
+2026-12-02 12:34:20,063 - INFO - Git diff before:
+diff --git a/sympy/geometry/point.py b/sympy/geometry/point.py
+index 593048464..f97677add 100644
+--- a/sympy/geometry/point.py
++++ b/sympy/geometry/point.py
+@@ -247,6 +247,12 @@ def distance(self, p):
+ 
+         distance : number or symbolic expression.
+ 
++        Raises
++        ======
++
++        GeometryError
++            When the two points do not have the same number of dimensions.
++
+         See Also
+         ========
+ 
+@@ -266,8 +272,12 @@ def distance(self, p):
+         sqrt(x**2 + y**2)
+ 
+         """
+-        return sqrt(sum([(a - b)**2 for a, b in zip(
+-            self.args, p.args if isinstance(p, Point) else p)]))
++        p = Point(p)
++        if len(self) != len(p):
++            raise GeometryError(
++                "Points must have the same number of dimensions to compute "
++                "the distance between them.")
++        return sqrt(sum([(a - b)**2 for a, b in zip(self.args, p.args)]))
+ 
+     def taxicab_distance(self, p):
+         """The Taxicab Distance from self to point p.
+diff --git a/sympy/geometry/tests/test_point.py b/sympy/geometry/tests/test_point.py
+index c7b2d30f1..7b71bf50a 100644
+--- a/sympy/geometry/tests/test_point.py
++++ b/sympy/geometry/tests/test_point.py
+@@ -260,3 +260,17 @@ def test_concyclic_doctest_bug():
+     p3, p4 = Point(0, 1), Point(-1, 2)
+     assert Point.is_concyclic(p1, p2, p3)
+     assert not Point.is_concyclic(p1, p2, p3, p4)
++
++
++def test_issue_11618():
++    # distance between points of different dimensions must not silently
++    # ignore the extra coordinates (regression test for issue 11618)
++    raises(ValueError, lambda: Point(2, 0).distance(Point(1, 0, 2)))
++    raises(ValueError, lambda: Point(1, 0, 2).distance(Point(2, 0)))
++    raises(ValueError, lambda: Point(2, 0).distance((1, 0, 2)))
++
++    # distances between points of equal dimension are unchanged
++    assert Point(1, 1).distance(Point(4, 5)) == 5
++    assert Point2D(1, 5).distance(Point2D(4, 2.5)) == sqrt(61)/2
++    assert Point3D(0, 0, 0).distance(Point3D(1, 2, 2)) == 3
++    assert Point(2, 0).distance(Point(1, 0)) == 1
+2026-12-02 12:34:20,064 - INFO - Eval script for sympy__sympy-11618 written to logs\run_evaluation\next5-1202-lf\deepseek-flash\sympy__sympy-11618\eval.sh; copying to container...
+2026-12-02 12:34:22,397 - INFO - Test runtime: 2.29 seconds
+2026-12-02 12:34:22,397 - INFO - Test output for sympy__sympy-11618 written to logs\run_evaluation\next5-1202-lf\deepseek-flash\sympy__sympy-11618\test_output.txt
+2026-12-02 12:34:22,428 - INFO - Git diff after:
+diff --git a/sympy/geometry/point.py b/sympy/geometry/point.py
+index 593048464..f97677add 100644
+--- a/sympy/geometry/point.py
++++ b/sympy/geometry/point.py
+@@ -247,6 +247,12 @@ def distance(self, p):
+ 
+         distance : number or symbolic expression.
+ 
++        Raises
++        ======
++
++        GeometryError
++            When the two points do not have the same number of dimensions.
++
+         See Also
+         ========
+ 
+@@ -266,8 +272,12 @@ def distance(self, p):
+         sqrt(x**2 + y**2)
+ 
+         """
+-        return sqrt(sum([(a - b)**2 for a, b in zip(
+-            self.args, p.args if isinstance(p, Point) else p)]))
++        p = Point(p)
++        if len(self) != len(p):
++            raise GeometryError(
++                "Points must have the same number of dimensions to compute "
++                "the distance between them.")
++        return sqrt(sum([(a - b)**2 for a, b in zip(self.args, p.args)]))
+ 
+     def taxicab_distance(self, p):
+         """The Taxicab Distance from self to point p.
+2026-12-02 12:34:22,428 - INFO - Git diff changed after running eval script
+2026-12-02 12:34:22,428 - INFO - Grading answer for sympy__sympy-11618...
+2026-12-02 12:34:22,439 - INFO - report: {'sympy__sympy-11618': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['test_issue_11617']}, 'PASS_TO_PASS': {'success': ['test_point3D', 'test_Point2D', 'test_issue_9214', 'test_transform'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for sympy__sympy-11618: resolved: False
+2026-12-02 12:34:22,440 - INFO - Attempting to stop container sweb.eval.sympy__sympy-11618.next5-1202-lf...
+2026-12-02 12:34:37,650 - INFO - Container sweb.eval.sympy__sympy-11618.next5-1202-lf stopped successfully.
+2026-12-02 12:34:37,650 - INFO - Attempting to remove container sweb.eval.sympy__sympy-11618.next5-1202-lf...
+2026-12-02 12:34:37,698 - INFO - Container sweb.eval.sympy__sympy-11618.next5-1202-lf removed successfully.

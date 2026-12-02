@@ -2,8 +2,11 @@
 export class EvaluationBudget {
 	readonly limit: number;
 	private used = 0;
-	constructor(limit: number) {
+	constructor(limit: number, initialUsed = 0) {
 		if (!Number.isSafeInteger(limit) || limit <= 0) throw new Error("Evaluation tool budget must be positive");
+		if (!Number.isSafeInteger(initialUsed) || initialUsed < 0)
+			throw new Error("Initial tool use must be nonnegative");
+		this.used = initialUsed;
 		this.limit = limit;
 	}
 	get exhausted(): boolean {

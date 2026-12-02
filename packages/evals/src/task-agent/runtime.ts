@@ -27,6 +27,7 @@ export interface RuntimeOptions {
 	skillDirectory?: string;
 	approveTool?: (title: string, input: unknown) => boolean;
 	maxTools?: number;
+	initialToolCalls?: number;
 }
 
 /** Adapted from Pi's existing test UI; production permission and approval handlers still run. */
@@ -130,7 +131,7 @@ export async function createTaskEvalRuntime(options: RuntimeOptions) {
 			);
 		return stream;
 	};
-	const budget = new EvaluationBudget(options.maxTools ?? 100);
+	const budget = new EvaluationBudget(options.maxTools ?? 100, options.initialToolCalls ?? 0);
 	const observer: ExtensionFactory = (pi) => {
 		pi.on("tool_call", (_event, ctx) => {
 			if (!budget.take()) {

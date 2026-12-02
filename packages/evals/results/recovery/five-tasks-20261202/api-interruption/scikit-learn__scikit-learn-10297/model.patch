@@ -1,0 +1,239 @@
+diff --git a/.diag_docstring.py b/.diag_docstring.py
+new file mode 100644
+index 0000000..7ba90fc
+--- /dev/null
++++ b/.diag_docstring.py
+@@ -0,0 +1,27 @@
++import inspect
++import numpy as np
++from sklearn import linear_model as lm
++
++doc = lm.RidgeClassifierCV.__doc__
++sig = inspect.signature(lm.RidgeClassifierCV.__init__)
++
++params_section = doc.split("Parameters\n    ----------")[1].split("Attributes")[0]
++attrs_section = doc.split("Attributes\n    ----------")[1].split("See also")[0]
++
++print("signature has store_cv_values:", "store_cv_values" in sig.parameters)
++print("documents store_cv_values in Parameters:", "store_cv_values : boolean" in params_section)
++print("mentions cv=None compatibility:", "``cv=None``" in params_section)
++
++# docstring parameter names vs real signature, to catch doc/code drift
++import re
++doc_params = set(re.findall(r"^    (\w+) :", params_section, flags=re.M))
++real_params = set(sig.parameters) - {"self"}
++print("doc params:", sorted(doc_params))
++print("real params:", sorted(real_params))
++print("undocumented real params:", sorted(real_params - doc_params))
++print("documented-but-missing params:", sorted(doc_params - real_params))
++
++# cv_values_ attribute block indentation should be 4/8 spaces, no stray leftovers
++lines = [l for l in attrs_section.splitlines() if "cv_values_" in l or "cv=None" in l or "mean squared errors" in l]
++for l in lines:
++    print("CV_ATTR_LINE:", repr(l))
+diff --git a/.diag_docstring_parser_probe.py b/.diag_docstring_parser_probe.py
+new file mode 100644
+index 0000000..8f34895
+--- /dev/null
++++ b/.diag_docstring_parser_probe.py
+@@ -0,0 +1 @@
++import docstring_parser  # noqa: F401
+diff --git a/.diag_shape_contract.py b/.diag_shape_contract.py
+new file mode 100644
+index 0000000..50bbb8c
+--- /dev/null
++++ b/.diag_shape_contract.py
+@@ -0,0 +1,38 @@
++import numpy as np
++from sklearn import linear_model as lm
++
++rng = np.random.RandomState(0)
++alphas = [0.1, 1.0, 10.0]
++n_alphas = len(alphas)
++n = 20
++X = rng.randn(n, 5)
++
++# 1) RidgeCV with 2-D y of one column -> same multi-response branch
++y2 = rng.randn(n, 1)
++reg2 = lm.RidgeCV(alphas=alphas, store_cv_values=True).fit(X, y2)
++print("RidgeCV y.shape=(n,1) cv_values_:", reg2.cv_values_.shape)
++
++# 2) What RidgeClassifierCV passes to _BaseRidgeCV.fit
++from sklearn.preprocessing import LabelBinarizer
++yb = rng.randint(0, 2, n)
++lb = LabelBinarizer(pos_label=1, neg_label=-1)
++Y = lb.fit_transform(yb)
++print("LabelBinarizer output shape for binary y:", Y.shape)
++print("y_type_:", lb.y_type_)
++
++# 3) Confirm cv_values_ equals the multi-response formula (n, n_y, n_alphas)
++clf = lm.RidgeClassifierCV(alphas=alphas, store_cv_values=True).fit(X, yb)
++print("binary clf cv_values_:", clf.cv_values_.shape,
++      "== (n, 1, n_alphas):", clf.cv_values_.shape == (n, 1, n_alphas))
++
++# 4) Also check the non-GCV path errors out for classifiers
++try:
++    lm.RidgeClassifierCV(alphas=alphas, cv=3, store_cv_values=True).fit(X, yb)
++except ValueError as e:
++    print("cv=3 raises ValueError:", e)
++else:
++    print("cv=3 did NOT raise -- BAD")
++
++# 5) default -> no cv_values_
++d = lm.RidgeClassifierCV().fit(X, yb)
++print("default hasattr cv_values_:", hasattr(d, "cv_values_"))
+diff --git a/.diag_store_cv_values.py b/.diag_store_cv_values.py
+new file mode 100644
+index 0000000..332dfca
+--- /dev/null
++++ b/.diag_store_cv_values.py
+@@ -0,0 +1,42 @@
++import numpy as np
++from sklearn import linear_model as lm
++
++rng = np.random.RandomState(0)
++alphas = [0.1, 1.0, 10.0]
++n_alphas = len(alphas)
++
++# --- binary classification, cv=None (default GCV) ---
++n_bin = 20
++X = rng.randn(n_bin, 5)
++y = rng.randint(0, 2, n_bin)
++clf = lm.RidgeClassifierCV(alphas=alphas, store_cv_values=True).fit(X, y)
++print("binary cv_values_ shape:", clf.cv_values_.shape)
++print("binary expected:", (n_bin, n_alphas))
++print("binary alpha_:", clf.alpha_)
++print("binary predict ok:", clf.predict(X[:3]))
++
++# --- multiclass classification ---
++n_multi = 30
++Xm = rng.randn(n_multi, 5)
++ym = rng.randint(0, 3, n_multi)
++mclf = lm.RidgeClassifierCV(alphas=alphas, store_cv_values=True).fit(Xm, ym)
++print("multiclass cv_values_ shape:", mclf.cv_values_.shape)
++print("multiclass expected:", (n_multi, 3, n_alphas))
++print("multiclass classes_:", mclf.classes_)
++
++# --- compare with RidgeCV regressor contract ---
++reg = lm.RidgeCV(alphas=alphas, store_cv_values=True).fit(X, rng.randn(n_bin))
++print("RidgeCV(1d y) cv_values_ shape:", reg.cv_values_.shape)
++
++# --- cv != None + store_cv_values=True must raise ValueError ---
++try:
++    lm.RidgeClassifierCV(alphas=alphas, cv=3, store_cv_values=True).fit(X, y)
++except ValueError as e:
++    print("ValueError raised:", e)
++    print("contains 'incompatible':", "incompatible" in str(e))
++else:
++    print("NO ValueError raised -- BAD")
++
++# --- default: no cv_values_ attribute ---
++default_clf = lm.RidgeClassifierCV().fit(X, y)
++print("has cv_values_ when default:", hasattr(default_clf, "cv_values_"))
+diff --git a/mcp-token.txt b/mcp-token.txt
+new file mode 100644
+index 0000000..d9127fb
+--- /dev/null
++++ b/mcp-token.txt
+@@ -0,0 +1 @@
++eb68575e-6995-43be-97ea-b2c40c6e7a05
+diff --git a/sklearn/__pycache__/__init__.cpython-36.pyc b/sklearn/__pycache__/__init__.cpython-36.pyc
+index 9b0357ee3cb867600fdad00fb97b8df0cc7d069e..3cf85acadba747a873201c8a16eeceeb782e6ada 100644
+GIT binary patch
+delta 36
+scmZ3Wv_Of&n3tDp?H2y*jU0!07;jBJ!?Tw$YI7Iw4JO8@$;kqH0pVv1=Kufz
+
+delta 36
+scmZ3Wv_Of&n3tC;Q@kN-BgbJL#;D0>c=j^h+T6u^gNgCh<Ya-p0Mxn+_5c6?
+
+diff --git a/sklearn/linear_model/ridge.py b/sklearn/linear_model/ridge.py
+index 911c74a..b3c0a26 100644
+--- a/sklearn/linear_model/ridge.py
++++ b/sklearn/linear_model/ridge.py
+@@ -1301,14 +1301,20 @@ class RidgeClassifierCV(LinearClassifierMixin, _BaseRidgeCV):
+         weights inversely proportional to class frequencies in the input data
+         as ``n_samples / (n_classes * np.bincount(y))``
+ 
++    store_cv_values : boolean, default=False
++        Flag indicating if the cross-validation values corresponding to
++        each alpha should be stored in the ``cv_values_`` attribute (see
++        below). This flag is only compatible with ``cv=None`` (i.e. using
++        Generalized Cross-Validation).
++
+     Attributes
+     ----------
+     cv_values_ : array, shape = [n_samples, n_alphas] or \
+     shape = [n_samples, n_responses, n_alphas], optional
+         Cross-validation values for each alpha (if `store_cv_values=True` and
+-    `cv=None`). After `fit()` has been called, this attribute will contain \
+-    the mean squared errors (by default) or the values of the \
+-    `{loss,score}_func` function (if provided in the constructor).
++        `cv=None`). After `fit()` has been called, this attribute will contain \
++        the mean squared errors (by default) or the values of the \
++        `{loss,score}_func` function (if provided in the constructor).
+ 
+     coef_ : array, shape = [n_features] or [n_targets, n_features]
+         Weight vector(s).
+@@ -1333,10 +1339,11 @@ class RidgeClassifierCV(LinearClassifierMixin, _BaseRidgeCV):
+     advantage of the multi-variate response support in Ridge.
+     """
+     def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,
+-                 normalize=False, scoring=None, cv=None, class_weight=None):
++                 normalize=False, scoring=None, cv=None, class_weight=None,
++                 store_cv_values=False):
+         super(RidgeClassifierCV, self).__init__(
+             alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,
+-            scoring=scoring, cv=cv)
++            scoring=scoring, cv=cv, store_cv_values=store_cv_values)
+         self.class_weight = class_weight
+ 
+     def fit(self, X, y, sample_weight=None):
+diff --git a/sklearn/linear_model/tests/test_ridge.py b/sklearn/linear_model/tests/test_ridge.py
+index ee44da5..323f062 100644
+--- a/sklearn/linear_model/tests/test_ridge.py
++++ b/sklearn/linear_model/tests/test_ridge.py
+@@ -598,6 +598,44 @@ def test_ridgecv_store_cv_values():
+     assert_equal(r.cv_values_.shape, (n_samples, n_responses, n_alphas))
+ 
+ 
++def test_ridgeclassifiercv_store_cv_values():
++    # Test RidgeClassifierCV's store_cv_values attribute (issue #10297).
++    rng = np.random.RandomState(42)
++
++    n_samples = 8
++    n_features = 5
++    X = rng.randn(n_samples, n_features)
++    alphas = [1e-1, 1e0, 1e1]
++    n_alphas = len(alphas)
++
++    # The parameter is exposed and defaults to False, like RidgeCV
++    assert_equal(RidgeClassifierCV().store_cv_values, False)
++    clf = RidgeClassifierCV(alphas=alphas, store_cv_values=True)
++    assert_true(clf.store_cv_values)
++
++    # Binary target: after LabelBinarizer, y has a single response column, so
++    # cv_values_ follows the multi-response shape of _RidgeGCV.
++    y = rng.randint(0, 2, n_samples)
++    clf.fit(X, y)
++    assert_equal(clf.cv_values_.shape, (n_samples, 1, n_alphas))
++
++    # Multiclass target: one response column per class
++    n_classes = 3
++    y = rng.randint(0, n_classes, n_samples)
++    clf.fit(X, y)
++    assert_equal(clf.cv_values_.shape,
++                 (n_samples, n_classes, n_alphas))
++
++    # store_cv_values=True is incompatible with cv != None
++    clf = RidgeClassifierCV(alphas=alphas, cv=3, store_cv_values=True)
++    assert_raises(ValueError, clf.fit, X, y)
++
++    # cv_values_ is not stored when store_cv_values is left to False
++    clf = RidgeClassifierCV(alphas=alphas)
++    clf.fit(X, y)
++    assert_equal(hasattr(clf, 'cv_values_'), False)
++
++
+ def test_ridgecv_sample_weight():
+     rng = np.random.RandomState(0)
+     alphas = (0.1, 1.0, 10.0)

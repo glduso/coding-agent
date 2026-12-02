@@ -1,0 +1,130 @@
+diff --git a/mcp-token.txt b/mcp-token.txt
+new file mode 100644
+index 0000000..47fd541
+--- /dev/null
++++ b/mcp-token.txt
+@@ -0,0 +1 @@
++79799670-bb1f-448b-848a-c58752e44bbe
+diff --git a/sklearn/__pycache__/__init__.cpython-36.pyc b/sklearn/__pycache__/__init__.cpython-36.pyc
+index 7e754c2c1c89b96e8b9dd92668735b7c19bc42b6..c16a53585058ce8a668cff1bb7b0b0e2ed6c59e6 100644
+GIT binary patch
+delta 104
+zcmca5bW4cCn3tC;dL4iEMh+hq##@s^S)MT7+HA#Y!Xz)mz`$^eDX*YN1jvZui7!gb
+uOUciTFHTKOS;<f&Gr5=Dmr-u=ZT8cQQInT*c!<gYl@-aL60(z7IKu!d%^P|E
+
+delta 104
+zcmca5bW4cCn3tF9rCDv(Mh+hq#;D1mEKeAtHe0cpFv$xrFfiO=$}1=m0y3g_;)@dV
+uQu1@-i&IlmRx%VxP3~p)Wt5qGoBcH7t;x$dJVa%H%8H~=3F*l!oM8YKK^toT
+
+diff --git a/sklearn/__pycache__/_config.cpython-36.pyc b/sklearn/__pycache__/_config.cpython-36.pyc
+index c51fa6cb848d237b04280008fe3a96bb697fae30..8bd96cb70849cef4f08e128e6577ee66fddfe938 100644
+GIT binary patch
+delta 17
+YcmbOzF;RlUn3tC;dL4iEMh;FM046;I0{{R3
+
+delta 17
+YcmbOzF;RlUn3tF9rCDv(Mh;FM04ekYh5!Hn
+
+diff --git a/sklearn/model_selection/_search.py b/sklearn/model_selection/_search.py
+index 99d6096..96b1034 100644
+--- a/sklearn/model_selection/_search.py
++++ b/sklearn/model_selection/_search.py
+@@ -17,6 +17,7 @@ from collections import Mapping, namedtuple, defaultdict, Sequence, Iterable
+ from functools import partial, reduce
+ from itertools import product
+ import operator
++import time
+ import warnings
+ 
+ import numpy as np
+@@ -764,12 +765,14 @@ class BaseSearchCV(six.with_metaclass(ABCMeta, BaseEstimator,
+                 self.best_index_]
+ 
+         if self.refit:
++            start_time = time.time()
+             self.best_estimator_ = clone(base_estimator).set_params(
+                 **self.best_params_)
+             if y is not None:
+                 self.best_estimator_.fit(X, y, **fit_params)
+             else:
+                 self.best_estimator_.fit(X, **fit_params)
++            self.refit_time_ = time.time() - start_time
+ 
+         # Store the only scorer not as a dict for single metric evaluation
+         self.scorer_ = scorers if self.multimetric_ else scorers['score']
+@@ -1043,6 +1046,11 @@ class GridSearchCV(BaseSearchCV):
+ 
+         See ``refit`` parameter for more information on allowed values.
+ 
++    refit_time_ : float
++        Seconds used for refitting the best model on the whole dataset.
++
++        This is present only if ``refit`` is not False.
++
+     best_score_ : float
+         Mean cross-validated score of the best_estimator
+ 
+@@ -1354,6 +1362,11 @@ class RandomizedSearchCV(BaseSearchCV):
+ 
+         See ``refit`` parameter for more information on allowed values.
+ 
++    refit_time_ : float
++        Seconds used for refitting the best model on the whole dataset.
++
++        This is present only if ``refit`` is not False.
++
+     best_score_ : float
+         Mean cross-validated score of the best_estimator.
+ 
+diff --git a/sklearn/model_selection/tests/test_search.py b/sklearn/model_selection/tests/test_search.py
+index f436c7b..0222dc3 100644
+--- a/sklearn/model_selection/tests/test_search.py
++++ b/sklearn/model_selection/tests/test_search.py
+@@ -1173,6 +1173,47 @@ def test_search_cv_timing():
+             assert_true(np.all(search.cv_results_[key] < 1))
+ 
+ 
++def test_search_cv_refit_time():
++    # Test that the time it takes to refit the best model is stored in
++    # ``refit_time_`` and that it is only available when ``refit`` is True.
++    svc = LinearSVC(random_state=0)
++    X = [[1, ], [2, ], [3, ], [4, ]]
++    y = [0, 1, 1, 0]
++
++    gs = GridSearchCV(svc, {'C': [0, 1]}, cv=2, error_score=0)
++    rs = RandomizedSearchCV(svc, {'C': [0, 1]}, n_iter=2, cv=2,
++                            error_score=0)
++
++    for search in (gs, rs):
++        assert_false(hasattr(search, 'refit_time_'))
++        search.fit(X, y)
++        assert_true(hasattr(search, 'refit_time_'))
++        # NOTE time.time on windows (pre 3.7) is coarse, so use >= 0
++        assert_true(isinstance(search.refit_time_, float))
++        assert_true(np.isfinite(search.refit_time_))
++        assert_true(search.refit_time_ >= 0)
++        assert_true(search.refit_time_ < 1)
++        # consistent with the availability of the best fitted estimator
++        assert_true(hasattr(search, 'best_estimator_'))
++
++    # multi-metric search with refit set to a scorer name
++    multi_gs = GridSearchCV(svc, {'C': [0, 1]}, cv=2, error_score=0,
++                            scoring=['accuracy', 'f1'], refit='accuracy')
++    multi_gs.fit(X, y)
++    assert_true(isinstance(multi_gs.refit_time_, float))
++    assert_true(multi_gs.refit_time_ >= 0)
++
++    # without refit, the estimator is not fitted on the whole data and no
++    # refit time is available
++    for search in (GridSearchCV(svc, {'C': [0, 1]}, cv=2, error_score=0,
++                                refit=False),
++                   RandomizedSearchCV(svc, {'C': [0, 1]}, n_iter=2, cv=2,
++                                      error_score=0, refit=False)):
++        search.fit(X, y)
++        assert_false(hasattr(search, 'best_estimator_'))
++        assert_false(hasattr(search, 'refit_time_'))
++
++
+ def test_grid_search_correct_score_results():
+     # test that correct scores are used
+     n_splits = 3
