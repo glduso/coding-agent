@@ -260,7 +260,8 @@ export class TaskPlanController {
 
 	submit(plan: PlanInput): void {
 		const state = this.requireTask();
-		if (state.phase !== "planning" && state.phase !== "executing") throw new Error("Plan cannot be submitted now");
+		if (state.phase !== "planning" && state.phase !== "executing" && state.phase !== "verifying")
+			throw new Error("Plan cannot be submitted now");
 		this.append({ kind: "plan", taskId: state.id, revision: state.revision + 1, plan });
 	}
 
@@ -414,7 +415,10 @@ function validateTransition(
 	const approved = () => assertExecutableState(state, branch, position);
 	switch (event.kind) {
 		case "plan":
-			if ((state.phase !== "planning" && state.phase !== "executing") || event.revision !== state.revision + 1)
+			if (
+				(state.phase !== "planning" && state.phase !== "executing" && state.phase !== "verifying") ||
+				event.revision !== state.revision + 1
+			)
 				throw new Error("Invalid plan version or phase");
 			if (new Set(event.plan.checks?.map((check) => check.id)).size !== (event.plan.checks?.length ?? 0))
 				throw new Error("Required check IDs must be unique");

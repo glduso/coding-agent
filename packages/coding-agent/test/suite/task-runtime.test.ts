@@ -148,6 +148,114 @@ describe("plan-and-execute task runtime", () => {
 		);
 	});
 
+	// Regression: Seaborn-3069 could not revise its plan after final verification failed.
+	it("replans from verification, persists revoked approval, and resumes only after the new version is approved", async () => {
+		const { harness, cwd, controller, manager } = await create();
+		const target = join(cwd, "replanned.txt");
+		const revisedCheck = {
+			...plan.checks[0],
+			args: ["-e", "if(require('fs').readFileSync(process.argv[1],'utf8')!=='fixed')process.exit(1)", target],
+		};
+		const revisedPlan = { ...plan, title: "Fix remaining verification failure", checks: [revisedCheck] };
+		const failedCheck = { ...plan.checks[0], args: ["-e", "process.exit(1)"] };
+		controller.create("fix");
+		controller.submit({ ...plan, checks: [failedCheck] });
+		controller.approve(1);
+		controller.startItem(0);
+		harness.setResponses([
+			fauxAssistantMessage([fauxToolCall("write", { path: target, content: "first attempt" }, { id: "old-write" })]),
+			fauxAssistantMessage([
+				fauxToolCall("complete_plan_item", {
+					index: 0,
+					evidence: ["old-write"],
+					assessment: "First attempt written",
+				}),
+			]),
+			fauxAssistantMessage([
+				fauxToolCall(
+					"run_check",
+					{ executable: failedCheck.executable, args: failedCheck.args, checkId: failedCheck.id },
+					{ id: "failed-check" },
+				),
+			]),
+			fauxAssistantMessage([fauxToolCall("submit_plan", revisedPlan, { id: "replan" })]),
+			fauxAssistantMessage([fauxToolCall("write", { path: target, content: "unapproved" }, { id: "denied-write" })]),
+			fauxAssistantMessage([
+				fauxToolCall(
+					"run_check",
+					{ executable: revisedCheck.executable, args: revisedCheck.args, checkId: revisedCheck.id },
+					{ id: "denied-check" },
+				),
+			]),
+			fauxAssistantMessage([
+				fauxToolCall("finish_task", { summary: "Must not finish without new approval" }, { id: "denied-finish" }),
+			]),
+			fauxAssistantMessage("Review plan version 2."),
+		]);
+		await harness.session.prompt("continue");
+		expect(controller.state).toMatchObject({
+			phase: "awaiting_approval",
+			revision: 2,
+			approvedRevision: undefined,
+			items: [{ status: "pending", evidence: [] }],
+			check: undefined,
+			checks: [revisedCheck],
+		});
+		expect(controller.state?.checks[0].result).toBeUndefined();
+		expect(readFileSync(target, "utf8")).toBe("first attempt");
+		for (const id of ["denied-write", "denied-check", "denied-finish"])
+			expect(harness.session.messages).toContainEqual(
+				expect.objectContaining({ role: "toolResult", toolCallId: id, isError: true }),
+			);
+		manager.flush();
+		const reopened = SessionManager.open(manager.getSessionFile()!);
+		const restored = new TaskPlanController(reopened);
+		expect(restored.state).toMatchObject({ phase: "awaiting_approval", revision: 2, approvedRevision: undefined });
+		expect(() => restored.approve(1)).toThrow("Plan changed");
+		expect(() => restored.startItem(0)).toThrow("approved plan");
+		reopened.close();
+		controller.approve(2);
+		harness.setResponses([
+			fauxAssistantMessage([fauxToolCall("start_plan_item", { index: 0 })]),
+			fauxAssistantMessage([fauxToolCall("write", { path: target, content: "fixed" }, { id: "new-write" })]),
+			fauxAssistantMessage([
+				fauxToolCall("complete_plan_item", {
+					index: 0,
+					evidence: ["new-write"],
+					assessment: "Remaining failure fixed",
+				}),
+			]),
+			fauxAssistantMessage([
+				fauxToolCall("finish_task", { summary: "Old checks cannot finish the new plan" }, { id: "stale-finish" }),
+			]),
+			fauxAssistantMessage([
+				fauxToolCall(
+					"run_check",
+					{ executable: revisedCheck.executable, args: revisedCheck.args, checkId: revisedCheck.id },
+					{ id: "new-check" },
+				),
+			]),
+			fauxAssistantMessage([fauxToolCall("finish_task", { summary: "Revised fix verified" })]),
+			fauxAssistantMessage("Done."),
+		]);
+		await harness.session.prompt("execute approved version 2");
+		expect(controller.state).toMatchObject({
+			phase: "completed",
+			revision: 2,
+			approvedRevision: 2,
+			checks: [{ result: { callId: "new-check", passed: true } }],
+		});
+		expect(harness.session.messages).toContainEqual(
+			expect.objectContaining({ role: "toolResult", toolCallId: "stale-finish", isError: true }),
+		);
+		expect(manager.getBranch()).toContainEqual(
+			expect.objectContaining({
+				type: "custom",
+				data: expect.objectContaining({ kind: "check_finished", callId: "failed-check", passed: false }),
+			}),
+		);
+	});
+
 	it("keeps an item running when completion omits its acceptance assessment", async () => {
 		const { harness, cwd, controller } = await create();
 		controller.create("fix source");
