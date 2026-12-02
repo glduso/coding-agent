@@ -35,12 +35,31 @@ flowchart LR
 需要 Node.js 22.19 或更新版本，以及已配置的 DeepSeek 模型凭据。Windows 下在仓库根目录执行：
 
 ```powershell
-npm ci --ignore-scripts
+npm.cmd ci --ignore-scripts
 # 在当前终端配置 DEEPSEEK_API_KEY；不要将密钥写入仓库
 ./task-agent.ps1 --project 'D:\your-project'
 ```
 
 模型接入沿用 Pi 的 provider 配置与凭据流程。可通过 `--model <模型ID>` 显式指定已配置的 DeepSeek 模型。
+
+### Windows 提示“在此系统上禁止运行脚本”
+
+如果运行 `task-agent.ps1` 时出现 `PSSecurityException` 或 `UnauthorizedAccess`，说明 PowerShell 执行策略阻止了 `.ps1` 脚本。可在仓库根目录直接使用 Node 启动，无需修改执行策略：
+
+```powershell
+node --import ./packages/coding-agent/src/experimental/source-resolver.ts ./packages/coding-agent/src/task-cli.ts --project 'D:\实习项目'
+```
+
+将 `D:\实习项目` 替换为实际需要操作的现有项目目录。模型凭据配置与脚本启动方式相同；也可在命令末尾添加 `--continue` 继续该项目最近的会话。
+
+如果希望使用 `.ps1` 启动脚本，也可以仅在当前 PowerShell 窗口临时放行：
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+./task-agent.ps1 --project 'D:\实习项目'
+```
+
+`Process` 范围的设置随当前终端关闭而失效，不永久修改用户或系统策略；组织组策略仍可能覆盖它。参见 [Microsoft 执行策略说明](https://learn.microsoft.com/zh-cn/powershell/module/microsoft.powershell.core/about/about_execution_policies)。如果安装依赖时 `npm.ps1` 同样被拦截，使用 `npm.cmd ci --ignore-scripts`。
 
 常用操作：
 

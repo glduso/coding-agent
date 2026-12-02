@@ -12,6 +12,26 @@
 
 也可以从 `pi-main` 中运行 `./task-agent.ps1`。启动时使用 Pi 已配置的 DeepSeek 模型和凭据；`--model <模型ID>` 可以指定模型。没有凭据时使用 Pi 原有登录/配置流程。本实现的测试使用 faux provider，没有调用真实 DeepSeek。
 
+### Windows 执行策略拦截启动脚本
+
+若提示“在此系统上禁止运行脚本”，并带有 `PSSecurityException` 或 `UnauthorizedAccess`，可先切换到本仓库根目录，然后直接使用 Node 启动，无需更改 PowerShell 执行策略：
+
+```powershell
+cd 'D:\AI智能体开发\实习项目\项目7\pi-main'
+node --import ./packages/coding-agent/src/experimental/source-resolver.ts ./packages/coding-agent/src/task-cli.ts --project 'D:\实习项目'
+```
+
+仓库位置和 `--project` 指定的现有项目目录按实际情况替换。该命令调用与 `task-agent.ps1` 相同的入口，使用同样的 DeepSeek 凭据；`--model`、`--continue`、`--session` 等参数同样可用。首次安装依赖可执行 `npm.cmd ci --ignore-scripts`，避免 `npm.ps1` 被同一策略拦截。
+
+也可以仅对当前 PowerShell 窗口临时允许脚本，再使用原启动命令：
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+./task-agent.ps1 --project 'D:\实习项目'
+```
+
+此设置随当前终端关闭而失效，不永久修改用户或系统策略；组织组策略可能覆盖它。详见 [Microsoft 执行策略说明](https://learn.microsoft.com/zh-cn/powershell/module/microsoft.powershell.core/about/about_execution_policies)。
+
 恢复某个会话：
 
 ```powershell
