@@ -250,7 +250,10 @@ export async function exportSessionToHtml(
 		throw new Error("Cannot export in-memory session to HTML");
 	}
 	const entries = sm.getEntries();
-	if (!existsSync(sessionFile) && !entries.some((entry) => entry.type === "message")) {
+	const hasConversation = entries.some(
+		(entry) => entry.type === "message" && (entry.message.role === "user" || entry.message.role === "assistant"),
+	);
+	if (!existsSync(sessionFile) && !hasConversation) {
 		throw new Error("Nothing to export yet - start a conversation first");
 	}
 	// Export is a durability boundary: accepted messages may still be buffered by the journal.
