@@ -12,22 +12,21 @@
 
 题面和评测数据保留原作者及官方数据集的权利与许可，仅用于项目评测；不将其视为本项目原创内容。
 
-## 主要结果入口
+## 三类评测汇总
 
-| 内容 | 报告 | 说明 |
+| 类别 | 汇总结果 | 结果入口 |
 | --- | --- | --- |
-| 算法 40 题 | [总览](task-agent/current-full-20261201/overview.md) / [详细报告](task-agent/current-full-20261201/report.md) | TypeScript 历史版本，30 Medium + 10 Hard；40/40、213/213 本地用例，两组互补复测汇总 |
-| C++17 首批 10 题 | [报告](task-agent/cpp-pilot10-20261201/report.md) | 固定前 10 道 Medium，10/10、57/57 本地用例；没有完成全量 40 题 C++ 重测 |
-| SWE-bench 当前 20 题 | [最新记录汇总](swebench-verified/latest20.md) | 18 通过、2 未解决，包含不同批次及重试；原 15 题汇总保留 |
-| 新增 SWE-bench 五题 | [报告](swebench-verified/extension5-20261202/report.md) | 官方 4/5，通过固定选题一次运行取得 |
-| 五题三类故障恢复 | [报告](recovery/five-tasks-20261202/report.md) / [统计](recovery/five-tasks-20261202/summary.json) | 5 次无故障对照全部合格；15 次故障状态保留 15/15、代码验收 15/15、完整完成 12/15 |
-| SWE-bench 13 题重测 | [报告](swebench-verified/passed13-retest-20261202/report.md) / [合并统计](swebench-verified/passed13-retest-20261202/final-summary.json) | 13/13 官方通过；12/13 正常完成任务；14 个目标测试、2086 个回归测试通过 |
-| Seaborn-3069 重测 | [说明](swebench-verified/replan-seaborn-20261202/notes.md) | 官方通过；10 分钟超时，停在 verifying |
-| Pylint-4970 最新运行 | [运行结果](swebench-verified/guards-pylint-1201/pylint-dev__pylint-4970/agent-result.json) | 仍未解决，完整官方判分见该批次 logs 目录 |
+| 力扣算法题 | 30 道 Medium、10 道 Hard，本地 40/40、213/213 用例通过；人工抽取 10 题线上提交全部 Accepted | [40 题报告](task-agent/current-full-20261201/report.md) / [总览](task-agent/current-full-20261201/overview.md) / [C++ 记录](task-agent/cpp-pilot10-20261201/report.md) |
+| SWE-bench Verified | 20 道真实仓库任务，累计 18/20 通过官方 Harness；Pylint-4970、SymPy-11618 未解决 | [逐题汇总](swebench-verified/latest20.md) / [结构化结果](swebench-verified/latest20.json) |
+| 任务恢复 | 5 次无故障对照全部合格；15 次故障状态保留 15/15、代码验收 15/15、完整任务完成 12/15 | [报告](recovery/five-tasks-20261202/report.md) / [结构化结果](recovery/five-tasks-20261202/summary.json) / [运行说明](../src/recovery/README.md) |
 
-项目作者另反馈：人工抽取 10 道算法题提交至 LeetCode 均获 Accepted。仓库尚无对应提交编号、逐题名单或判题凭证；本地报告中的“未提交官方判题”描述的是当次自动评测，保留原文，不追溯改写为线上 AC。
+### 统计范围
 
-历史定向工具场景与故障恢复试跑保留在 `task-agent/`。本轮恢复评测使用 3 道 C++ 与 2 道 Scikit-learn 任务，每类故障各 5 次：进程崩溃完整通过 5/5、MCP 重启 3/5、API 中断 4/5。崩溃恢复包含脚本代替用户的 Hash 核查后确认；MCP fixture 是只读服务。另有 10 次早期资格筛选，记录保留且不混入正式 15 次故障分母。
+**力扣**：40 题本地成绩来自 TypeScript 版本的两个互补复测子集。C++17 使用官方函数／类入口，已有 10/10 本地通过记录（57/57 用例），尚未完成全量 40 题 C++ 重测。线上 10 题 Accepted 为项目作者的人工提交反馈，仓库没有逐题提交编号或判题凭证；原始自动评测报告中的“未提交官方判题”描述的是当次运行，保留原文。
+
+**SWE-bench**：采用固定小规模选题，累计结果包含不同版本和重测，不是完整 500 题基准或统一版本首次通过率。补丁是否通过官方测试与 Agent 是否完整结束任务分别统计。恢复评测中的重复任务不增加这 20 道独立题目的分母。
+
+**任务恢复**：使用 C++ 49、128、11，以及 Scikit-learn-10297、11310；每题分别接受三类故障。进程崩溃完整通过 5/5、MCP 重启 3/5、API 中断 4/5。崩溃恢复包含脚本在 Hash 核查后代替用户确认；MCP fixture 为只读服务。另有 10 次早期资格筛选，记录保留且不混入正式 15 次故障分母。历史工具选择场景和恢复试跑仍在 `task-agent/`，不并入上述正式结果。
 
 ## 归档范围与路径
 
@@ -41,4 +40,4 @@
 
 归档成绩描述已有运行，重现需要自行配置模型、编译器和 Docker／官方 Harness；不要把参考答案、结果日志与隐藏测试挂载进 Agent 工作区。
 
-本轮源码与结果均在同一提交中归档。新增评测运行器见 [恢复评测说明](../src/recovery/README.md)。原始报告的短运行目录 `.task-tools/r5c-1202` 对应 `recovery/five-tasks-20261202`；资格筛选原运行目录对应其 `qualification-history` 子目录。归档中包含被测代码和历史失败日志，运行新评测时应继续将它们与模型工作区隔离。
+评测源码快照与结果一并归档。恢复评测运行器见 [恢复评测说明](../src/recovery/README.md)。原始报告的短运行目录 `.task-tools/r5c-1202` 对应 `recovery/five-tasks-20261202`；资格筛选原运行目录对应其 `qualification-history` 子目录。归档中包含被测代码和历史失败日志，运行新评测时应继续将它们与模型工作区隔离。

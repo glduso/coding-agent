@@ -76,28 +76,21 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 ## 评测结果
 
-使用真实 DeepSeek API。算法评测与真实仓库修复评测分别保存，成绩按批次、版本和验收方式说明。
+接入真实 DeepSeek API，按力扣算法题、SWE-bench Verified 仓库修复和任务恢复三类汇总。
 
-| 评测 | 结果 | 统计范围 |
+| 评测类别 | 规模与方式 | 汇总结果 |
 | --- | --- | --- |
-| LeetCode Hot100 算法题 | 本地测试 40/40，213/213 用例 | 30 道 Medium、10 道 Hard；历史 TypeScript 版本，两组互补复测汇总 |
-| C++17 算法链路 | 本地测试 10/10，57/57 用例 | 固定题单前 10 道 Medium；使用官方函数／类模板，尚非完整 40 题 C++ 重测 |
-| LeetCode 线上提交 | 抽取 10 题，全部 Accepted | 项目作者反馈的人工提交结果；仓库未归档逐题提交链接或判题凭证 |
-| SWE-bench Verified 选题 | 累计解决 18/20 | 非 Django 的固定小规模选题，包含不同版本和重试，以官方 Harness 判分为准 |
-| SWE-bench 已通过子集重测 | 13/13 官方通过，14/14 目标测试、2086/2086 回归测试通过 | 提交 `747a91c` 独立重测；12/13 正常完成任务，Flask-5014 停在 verifying |
-| 新增 SWE-bench 五题 | 官方通过 4/5，目标测试 5/6、回归测试 460/460 | 固定未测题单，每题一次；3/5 正常完成任务 |
-| 三类故障恢复 | 状态保留 15/15，代码验收 15/15，完整交付 12/15 | 3 道 C++、2 道 SWE-bench；崩溃 5/5、MCP 重启 3/5、API 中断 4/5 完整完成 |
+| 力扣算法题 | Hot100 中 30 道 Medium、10 道 Hard；本地独立测试，并人工抽取 10 题线上提交 | 本地 **40/40** 通过，**213/213** 用例通过；线上提交 **10/10 Accepted** |
+| SWE-bench Verified | 20 道非 Django 的真实仓库修复任务，使用官方 Harness 判分 | 累计解决 **18/20**；Pylint-4970、SymPy-11618 未解决 |
+| 任务恢复 | 3 道 C++、2 道 SWE-bench 任务先通过无故障对照，再分别注入进程崩溃、MCP 重启、API 中断，共 15 次 | 状态保留 **15/15**，代码验收 **15/15**，完整任务交付 **12/15**；三类故障分别完整通过 **5/5、3/5、4/5** |
 
-SWE-bench 的补丁通过与 Agent 完整交付分别统计。Seaborn-3069 最近一次官方验收通过，但超时停在 verifying；Pylint-4970、SymPy-11618 仍未解决。上述选题结果不能视为完整 500 题基准成绩或统一版本的首次尝试通过率。任务恢复评测已完成 5 次合格的无故障对照与 15 次故障运行，每类故障各 5 次；不是每类 10 次。进程崩溃组包含文件 Hash 核查及脚本模拟确认，MCP 组使用只读测试服务。
+统计范围：
 
-- [评测集与结果索引](packages/evals/results/README.md)
-- [算法 40 题结果总览](packages/evals/results/task-agent/current-full-20261201/overview.md)
-- [C++ 10 题试跑](packages/evals/results/task-agent/cpp-pilot10-20261201/report.md)
-- [SWE-bench 13 题重测](packages/evals/results/swebench-verified/passed13-retest-20261202/report.md)
-- [SWE-bench 当前 20 题汇总](packages/evals/results/swebench-verified/latest20.md)
-- [任务恢复评测报告](packages/evals/results/recovery/five-tasks-20261202/report.md)
-- [恢复评测运行说明](packages/evals/src/recovery/README.md)
-- [Seaborn 单题重测](packages/evals/results/swebench-verified/replan-seaborn-20261202/notes.md)
+- **力扣**：40 题本地成绩来自 TypeScript 版本的两组互补复测；C++17 官方函数／类入口另有 10/10 本地通过记录（57/57 用例），尚未完成全量 40 题 C++ 重测。线上 10 题 Accepted 为项目作者的人工提交反馈，仓库未归档逐题提交凭证。
+- **SWE-bench**：18/20 是跨版本及历史重测的累计选题结果，不代表完整 500 题基准或统一版本首次通过率。官方补丁通过与 Agent 正常结束任务分别记录。
+- **恢复**：5 次正式无故障对照全部合格，每类故障各注入 5 次。崩溃组包含文件 Hash 核查及脚本模拟用户确认；MCP 使用只读测试服务。资格筛选、未完成任务和完整过程记录均保留。
+
+[力扣详细结果](packages/evals/results/task-agent/current-full-20261201/report.md) · [SWE-bench 汇总](packages/evals/results/swebench-verified/latest20.md) · [恢复评测报告](packages/evals/results/recovery/five-tasks-20261202/report.md) · [评测集与结果索引](packages/evals/results/README.md)
 
 ## 目录与开发
 
