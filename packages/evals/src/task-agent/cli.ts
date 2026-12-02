@@ -12,6 +12,7 @@ const args = process.argv.slice(2);
 const option = (name: string, fallback: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
 const suite = option("--suite", "all");
 const limit = Number(option("--limit", "40"));
+const offset = Number(option("--offset", "0"));
 const repetitions = Number(option("--fault-count", "10"));
 const faultKind = option("--fault-kind", "all");
 const toolScenario = option("--tool-scenario", "all");
@@ -20,13 +21,17 @@ if (
 	!["coding", "tools", "recovery", "all"].includes(suite) ||
 	!Number.isInteger(limit) ||
 	limit < 1 ||
-	limit > 40 ||
+	limit > codingCases.length ||
+	!Number.isInteger(offset) ||
+	offset < 0 ||
+	offset >= codingCases.length ||
+	((suite === "coding" || suite === "all") && offset + limit > codingCases.length) ||
 	!Number.isInteger(repetitions) ||
 	repetitions < 1 ||
 	repetitions > 10 ||
 	![1, 2, 3].includes(concurrency)
 )
-	throw new Error("Invalid suite, limit, fault-count or concurrency");
+	throw new Error("Invalid suite, limit, offset, fault-count or concurrency");
 const modelId = option("--model", "deepseek-flash");
 const root = resolve(
 	option("--output", join("packages/evals/.eval/task-agent", new Date().toISOString().replace(/[:.]/g, "-"))),
@@ -63,7 +68,7 @@ const statementSha256 = fullStatements
 			.digest("hex")
 	: null;
 if (suite === "coding" || suite === "all")
-	for (const problem of codingCases.slice(0, limit))
+	for (const problem of codingCases.slice(offset, offset + limit))
 		jobs.push({
 			id: `coding-${problem.id}`,
 			kind: "coding",
@@ -99,7 +104,7 @@ if (existsSync(join(root, "protocol.json")) && !args.includes("--resume"))
 	throw new Error("Output already contains a run; use --resume or a new directory");
 writeFileSync(
 	join(root, "protocol.json"),
-	`${JSON.stringify({ createdAt: new Date().toISOString(), suite, modelId, source: "https://leetcode.cn/studyplan/top-100-liked/", fullStatements, entryMode: "cpp", language: "cpp", compiler, cppTemplatesSha256, statementSha256, concurrency, timeoutMs: 300000, toolCallLimit: 100, maxNudges: 3, node: process.version, platform: process.platform, implementationSha256, jobs }, null, 2)}\n`,
+	`${JSON.stringify({ createdAt: new Date().toISOString(), suite, modelId, source: "https://leetcode.cn/studyplan/top-100-liked/", fullStatements, codingOffset: offset, entryMode: "cpp", language: "cpp", compiler, cppTemplatesSha256, statementSha256, concurrency, timeoutMs: 300000, toolCallLimit: 100, maxNudges: 3, node: process.version, platform: process.platform, implementationSha256, jobs }, null, 2)}\n`,
 );
 if (args.includes("--dry-run")) {
 	console.log(JSON.stringify({ root, jobs: jobs.length }));
