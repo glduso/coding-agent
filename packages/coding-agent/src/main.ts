@@ -781,6 +781,7 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 			process.exit(1);
 		}
 		sessionManager.appendSessionInfo(name);
+		sessionManager.flush();
 	}
 	time("createSessionManager");
 

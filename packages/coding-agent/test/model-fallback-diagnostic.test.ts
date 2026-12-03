@@ -41,6 +41,7 @@ function createSessionWithMissingModel(projectDir: string, sessionDir: string): 
 	});
 	const sessionFile = sessionManager.getSessionFile();
 	if (!sessionFile) throw new Error("session was not persisted");
+	sessionManager.close();
 	return sessionFile;
 }
 

@@ -9,6 +9,7 @@ import { SessionManager } from "../src/core/session-manager.ts";
 import { SettingsManager } from "../src/core/settings-manager.ts";
 import { createAllToolDefinitions, createAllTools } from "../src/core/tools/index.ts";
 import { wrapToolDefinition } from "../src/core/tools/tool-definition-wrapper.ts";
+import { executeSessionTool } from "./execute-session-tool.ts";
 
 const strictToolNames = ["read", "bash", "powershell", "edit", "write"] as const;
 
@@ -95,8 +96,7 @@ describe("strict built-in tools", () => {
 					}
 					if (activeTools.includes("read")) {
 						writeFileSync(join(cwd, "sample.txt"), "still works");
-						const read = session.agent.state.tools.find((tool) => tool.name === "read")!;
-						const result = await read.execute("read-test", { path: "sample.txt" });
+						const result = await executeSessionTool(session, "read", { path: "sample.txt" });
 						expect(result.content).toEqual([{ type: "text", text: "still works" }]);
 					}
 				} finally {

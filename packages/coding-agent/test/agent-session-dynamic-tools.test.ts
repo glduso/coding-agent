@@ -9,6 +9,7 @@ import { createAgentSession } from "../src/core/sdk.ts";
 import { SessionManager } from "../src/core/session-manager.ts";
 import { SettingsManager } from "../src/core/settings-manager.ts";
 import { createBashTool } from "../src/core/tools/bash.ts";
+import { executeSessionTool } from "./execute-session-tool.ts";
 
 describe("AgentSession dynamic tool registration", () => {
 	let tempDir: string;
@@ -71,12 +72,8 @@ describe("AgentSession dynamic tool registration", () => {
 			sessionManager,
 			resourceLoader,
 		});
-
-		const bashTool = session.agent.state.tools.find((tool) => tool.name === "bash")!;
-		expect(session.systemPrompt).toContain(
-			"You can inspect PI_* environment variables for current model and session details.",
-		);
-		await bashTool.execute("bash-env", { command: "printf ok" });
+		expect(session.systemPrompt).toContain("可查看 PI_* 环境变量获取当前模型和会话详情。");
+		await executeSessionTool(session, "bash", { command: "printf ok" });
 		expect(sessionEnv).toMatchObject({
 			PI_SESSION_ID: session.sessionId,
 			PI_SESSION_FILE: session.sessionFile,
@@ -84,9 +81,7 @@ describe("AgentSession dynamic tool registration", () => {
 			PI_MODEL: model.id,
 			PI_REASONING_LEVEL: session.thinkingLevel,
 		});
-
-		const optedOutBashTool = session.agent.state.tools.find((tool) => tool.name === "bash_without_session_env")!;
-		await optedOutBashTool.execute("bash-no-env", { command: "printf ok" });
+		await executeSessionTool(session, "bash_without_session_env", { command: "printf ok" });
 		expect(optedOutEnv).not.toHaveProperty("PI_SESSION_ID");
 		expect(optedOutEnv).not.toHaveProperty("PI_SESSION_FILE");
 		expect(optedOutEnv).not.toHaveProperty("PI_PROVIDER");
